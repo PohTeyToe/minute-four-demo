@@ -1,0 +1,4 @@
+# Preserve the bytes of the upstream distribution and original license texts.
+vendor/signalr.min.js -text
+vendor/SignalR-LICENSE.txt -text whitespace=cr-at-eol
+assets/*-LICENSE.txt -text -whitespace

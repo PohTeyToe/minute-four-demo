@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "start": "python3 -m http.server 5314 --bind 127.0.0.1",
+    "test": "npm run build && node --test tests/*.test.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@microsoft/signalr": "11.0.0",
+    "@playwright/test": "1.66.0-alpha-2026-12-10",
+    "axe-core": "4.11.0",
+    "typescript": "5.9.3"
+  }
+}
