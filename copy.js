@@ -2,7 +2,7 @@
 export const c = {
   title: 'Minute four · An independent iceBar study',
   brand: 'Minute four',
-  audience: 'For ComputerTalk agents',
+  audience: 'For contact centre agents',
   skip: 'Skip to the desk',
   textOnly: 'Text only',
   picture: 'Show desk',
@@ -14,8 +14,27 @@ export const c = {
   motionName: 'Motion off by device preference',
   heading: 'Is this caller',
   emphasis: 'still there?',
-  rule: 'In iceBar’s guide, retries can outlast the warning.',
-  study: 'Independent simulation.',
+  deskOff: 'Invented desk · No caller check',
+  deskOn: 'Invented desk · Caller check on',
+  intro: (time) => 'The link was down for ' + time + '. Now it’s back.',
+  instruction: 'Press Answer to take the call.',
+  picked: 'You answered',
+  mismatch: (first, next) =>
+    'The screen said ' + first + '. ' + next + ' took her place while the link was down.',
+  replay: 'Replay with a check',
+  again: 'Start over',
+  before: 'Same call.',
+  verify: 'Check first.',
+  hold: 'The link is back. Answer stays locked until the desk confirms who’s waiting.',
+  confirmed: 'It’s now',
+  callerName: (name) => name + '.',
+  ready: (first, next) =>
+    'The caller changed from ' + first + ' to ' + next + '. Now you can press Answer.',
+  after: (next) => 'This time you knew it was ' + next + ' before you picked up.',
+  testDesk: 'Try another interruption',
+  practice: 'Restore the link to find out who’s waiting.',
+  rule: 'What the iceBar guide says',
+  study: 'Fictional calls. ComputerTalk didn’t commission this simulation.',
   query: 'What do I know?',
   key: 'K',
   shortcut: 'Enable the K shortcut',
@@ -36,7 +55,6 @@ export const c = {
   age: (n) => 'Last update ' + n + ' ago',
   fresh: 'Update received',
   line: 'Caller and connection',
-  settings: 'Try another interruption',
   time: 'Return after',
   units: 'min',
   subtract: 'One minute earlier',
@@ -58,6 +76,9 @@ export const c = {
     delays +
     ' seconds. The guide says iceManager keeps trying.',
   status: {
+    offer: 'Incoming call',
+    taking: 'Answering',
+    reveal: 'On call',
     retrying: 'Still retrying',
     stopped: 'Stopped retrying',
     restoring: 'Reconnecting',
@@ -70,6 +91,11 @@ export const c = {
     failed: 'Check failed',
   },
   say: {
+    offer:
+      'Invented desk without a caller check. Link back after {time}. The screen says {first}. Answer available.',
+    taking: 'Answering the waiting call.',
+    reveal:
+      'The screen said {first}. You answered {name}. Replay with a check to confirm the caller first.',
     retrying: 'Link lost. Still retrying. We can’t tell if {first} is still there.',
     stopped: 'Link lost. Stopped retrying. We can’t tell if {first} is still there.',
     restoring: 'Restoring the link. We can’t confirm the caller yet.',
@@ -88,7 +114,7 @@ export const c = {
   logDescription:
     'Exact text sent to the live region, timed from the start of this run. Speech hasn’t been tested.',
   testHint:
-    'Tab to “What do I know?” or press K. Restore the link and leave focus there. Listen for the caller before you tab to Answer.',
+    'Press K or choose “What do I know?” Cut the link, restore it and leave focus there. Listen for the caller before you tab to Answer.',
   contract: 'States and focus rules',
   state: 'State',
   announcement: 'Live message',
@@ -107,7 +133,7 @@ export const c = {
   },
   timeMark: (s) => '+' + s + 's',
   example:
-    'Example messages use the current time jump. Activating Answer while locked repeats the status.',
+    'Examples for the checked desk use the selected time jump. Pressing a locked Answer repeats the status.',
   rulesNote: 'The test uses one polite live region. The history is silent.',
   scope: 'What the guide says',
   sourceLabel: 'iceBar for Web guide',
@@ -117,7 +143,7 @@ export const c = {
   caveat:
     'Agents may already know this. The guide leaves open what else remains on screen. A live installation may show more.',
   scopeText:
-    'This independent study was not commissioned by ComputerTalk. Microsoft’s SignalR client reconnects to a simulated contact centre in this tab. Only a fresh reply unlocks Answer. No real calls or ice services are involved.',
+    'Both desks are invented. Microsoft’s SignalR client reconnects to a simulated contact centre in this tab. The first desk accepts whoever is waiting. The second asks who’s waiting first. No real calls or ice services are involved.',
   client: 'Microsoft’s reconnect guide',
   code: 'Desk rules in TypeScript',
   codeTitle: 'Download desk rules as TypeScript',

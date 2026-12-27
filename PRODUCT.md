@@ -1,10 +1,10 @@
 # Minute four
 
-An agent comes back after the warning has gone. A name remains on the monitor. Can they answer? The page gives them a way to ask, even if they missed every earlier announcement.
+A connection can be back before the caller’s name is up to date. An agent can test the difference on one illustrated desk.
 
-- Pulling the data cable separates the plug on the desk. A visible age remains after the example warning disappears.
-- Restore the link. Watch the plug join while Answer remains locked. The peer may confirm another caller, the same person or an empty line.
-- Switch to text only to use the same evidence without the illustration. Press K, then compare the history with the focus rules.
-- Keep the art and interaction in one scene. Avoid a network dashboard, a pass rate, a cartoon machine or an imitation toolbar. Keep the test playful, visual and accessible.
+- The screen says Maya. Press the ringing Answer button and you answer Leo’s call. The desk identifies itself as an invented example.
+- Replay the interruption. Maya stays visible as the last caller while Answer is locked. Leo appears before the button becomes available. The same desk drawing keeps the change in timing easy to see.
+- Press K or switch to text only. Compare what the live region received with the focus rules. Cut the link again to try another caller, return time or retry policy.
+- Keep the desk visible and the interaction simple. The comparison needs neither a dashboard nor a replica of a commercial toolbar.
 
 The useful result is a repeatable keyboard test for the gap between reconnecting and knowing who is waiting.

@@ -1,5 +1,5 @@
 import type { ITransport, HttpRequest, HubConnection } from '@microsoft/signalr'
-import { answer, delay, type Snapshot, type Mode, type Outcome } from './desk.js'
+import { answer, answerWaiting, delay, type Snapshot, type Mode, type Outcome } from './desk.js'
 declare const signalR: typeof import('@microsoft/signalr')
 
 const end = '\x1e'
@@ -60,6 +60,10 @@ export class LocalLink implements ITransport {
         if (msg.type !== 1) continue
         const finish = (result: unknown) => reply({ type: 3, invocationId: msg.invocationId, result })
         if (msg.target === 'Current') window.setTimeout(() => finish(this.current), this.wait)
+        if (msg.target === 'AnswerWaiting') {
+          const picked = answerWaiting(this.current)
+          window.setTimeout(() => finish(picked), 650)
+        }
         if (msg.target === 'Answer') {
           const accepted = answer(this.current, msg.arguments[0], msg.arguments[1])
           // A sample acknowledgement delay keeps the pending state observable.

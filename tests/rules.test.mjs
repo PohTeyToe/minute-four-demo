@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   answer,
+  answerWaiting,
+  uncheckedPhases,
   bounds,
   confirmed,
   delay,
@@ -67,7 +69,7 @@ test('only a fresh, well-formed reply can permit Answer', () => {
     assert.equal(message(p, 4, 'next').includes('available'), isWaiting(p))
     assert.ok(c.status[p] && c.focusRules[p] && !message(p, 4, 'next').includes('{'))
   }
-  assert.deepEqual(Object.keys(c.say), [...phases])
+  assert.deepEqual(Object.keys(c.say), [...uncheckedPhases, ...phases])
 })
 test('a stale action, a changed caller, an empty line and a second pickup cannot answer', () => {
   const s = { caller: 'next', revision: 6, answered: false }
@@ -106,4 +108,15 @@ test('real policy formula, version and licensed local bundle', () => {
     readFileSync('vendor/signalr.min.js'),
     readFileSync('node_modules/@microsoft/signalr/dist/browser/signalr.min.js'),
   )
+})
+
+test('the unchecked desk answers the current caller once without an identity argument', () => {
+  const current = { caller: 'next', revision: 2, answered: false }
+  assert.equal(answerWaiting({ ...current, caller: null }), null)
+  assert.deepEqual(answerWaiting(current), { caller: 'next', revision: 2, answered: true })
+  assert.equal(answerWaiting(current), null)
+  for (const p of uncheckedPhases) assert.ok(!message(p, initial.minutes, 'next').includes('{'))
+  assert.match(message('offer', initial.minutes, 'first'), /4 minutes.*Maya Chen/)
+  assert.match(message('reveal', initial.minutes, 'next'), /Maya Chen.*Leo Park/)
+  assert.ok(c.intro(c.minutes(initial.minutes)).includes('4 minutes'))
 })
