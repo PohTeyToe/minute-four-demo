@@ -12,15 +12,15 @@ export const c = {
   pauseName: 'Pause illustration',
   playName: 'Resume illustration',
   motionName: 'Motion off by device preference',
-  heading: 'Is this caller',
-  emphasis: 'still there?',
+  heading: 'Incoming call',
+  emphasis: 'on the line.',
   deskOff: 'Invented desk · No caller check',
   deskOn: 'Invented desk · Caller check on',
   intro: (time) => 'The link was down for ' + time + '. Now it’s back.',
   instruction: 'Press Answer to take the call.',
   picked: 'You answered',
   mismatch: (first, next) =>
-    'The screen said ' + first + '. ' + next + ' took her place while the link was down.',
+    'Your screen still showed ' + first + '. ' + next + ' came in while the link was down.',
   replay: 'Replay with a check',
   again: 'Start over',
   before: 'Same call.',
@@ -70,9 +70,9 @@ export const c = {
   invalid: (min, max) => 'Enter a whole number of minutes from ' + min + ' to ' + max + '.',
   clock: (n) => 'Sample warning lasts ' + n + '.',
   retryNote: (n, delays) =>
-    'The limited retries run at ' +
+    'Limited retries run at ' +
     n +
-    '× speed. SignalR’s optional automatic retries normally wait ' +
+    '× speed here. If you turn on SignalR retries, the defaults wait ' +
     delays +
     ' seconds. The guide says iceManager keeps trying.',
   status: {
@@ -105,7 +105,7 @@ export const c = {
     gone: '{first} left. Nobody is waiting.',
     answering: 'Answering {name}.',
     answered: 'You answered {name}.',
-    failed: 'Could not confirm the caller. Run again.',
+    failed: 'Couldn’t confirm the caller. Try again.',
   },
   allowed: 'Answer available.',
   blocked: 'Answer locked.',
@@ -114,26 +114,26 @@ export const c = {
   logDescription:
     'Exact text sent to the live region, timed from the start of this run. Speech hasn’t been tested.',
   testHint:
-    'Press K or choose “What do I know?” Cut the link, restore it and leave focus there. Listen for the caller before you tab to Answer.',
-  contract: 'States and focus rules',
+    'Cut the link, restore it and stay put. Wait to hear the caller before you tab to Answer. Press K or “What do I know?” to hear the status.',
+  contract: 'What’s announced and where focus stays',
   state: 'State',
   announcement: 'Live message',
-  focus: 'Focus rule',
+  focus: 'Keyboard focus',
   focusRules: {
-    retrying: 'Keep focus',
-    stopped: 'No jump to Restore link',
-    restoring: 'Keep Restore link focused',
-    checking: 'No jump to Answer',
-    changed: 'Tab to Answer',
-    same: 'Tab to Answer',
-    gone: 'No jump to settings',
-    answering: 'Keep Answer focused',
-    answered: 'Stay on the call button',
-    failed: 'No automatic focus change',
+    retrying: 'Stays where you are',
+    stopped: 'Doesn’t jump to Restore link',
+    restoring: 'Stays on Restore link',
+    checking: 'Doesn’t jump to Answer',
+    changed: 'Stays put until you tab to Answer',
+    same: 'Stays put until you tab to Answer',
+    gone: 'Doesn’t jump to settings',
+    answering: 'Stays on Answer',
+    answered: 'Stays on the call button',
+    failed: 'Stays where you are',
   },
   timeMark: (s) => '+' + s + 's',
   example:
-    'Examples for the checked desk use the selected time jump. Pressing a locked Answer repeats the status.',
+    'The messages below use the minutes you picked above. Pressing Answer while it’s locked repeats the status.',
   rulesNote: 'The test uses one polite live region. The history is silent.',
   scope: 'What the guide says',
   sourceLabel: 'iceBar for Web guide',
@@ -141,9 +141,9 @@ export const c = {
   quote:
     '“The message fades away after a few minutes. iceManager will keep attempting to reconnect until it is successful.”',
   caveat:
-    'Agents may already know this. The guide leaves open what else remains on screen. A live installation may show more.',
+    'The guide doesn’t say what else stays on screen after the warning fades. Live iceBar may already show more.',
   scopeText:
-    'Both desks are invented. Microsoft’s SignalR client reconnects to a simulated contact centre in this tab. The first desk accepts whoever is waiting. The second asks who’s waiting first. No real calls or ice services are involved.',
+    'Both desks and callers are invented, with no real calls or ice services behind them. Microsoft’s SignalR client really runs against a stand-in in this tab. The first desk answers right away, while the second checks who’s on the line before Answer unlocks.',
   client: 'Microsoft’s reconnect guide',
   code: 'Desk rules in TypeScript',
   codeTitle: 'Download desk rules as TypeScript',
