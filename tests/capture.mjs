@@ -1,4 +1,5 @@
-// Run against the static site on 5314. No screenshots enter the published tree.
+// Run against the same base URL as Playwright. The captures stay outside the site.
+import { baseURL } from './base.mjs'
 import { chromium } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -36,35 +37,31 @@ try {
 
       await cdp.detach()
     }
-    await page.goto('http://127.0.0.1:5314/')
+    await page.goto(baseURL)
     await page.waitForSelector('#answer[aria-disabled="false"]')
     await page.evaluate(() => document.fonts.ready)
-    await shot('01-maya', 'offer')
+    await shot('01-unplugging', 'warning', { animations: 'allow' })
+    await page.waitForFunction(() => document.getElementById('elapsed').textContent === '1 min')
+    await shot('02-warning', 'warning')
+    await page.waitForFunction(() => document.getElementById('elapsed').textContent === '2 min')
+    await shot('03-minute-two', 'warning')
+    await phase('fading')
+    await page.waitForTimeout(350)
+    await shot('04-fading', 'fading', { animations: 'allow' })
+    await shot('05-decision', 'offer')
     await recordFocus('opening')
     await byId('answer').press('Space')
-    await shot('02-taking-call', 'taking')
-    await shot('03-you-answered-leo', 'reveal')
+    await shot('06-offline-answer', 'retrying')
     await recordFocus('first-result')
-    await byId('compare').press('Enter')
-    await shot('04-checking-before-answer', 'checking')
+    await byId('restore').press('Enter')
+    await shot('07-checking', 'checking')
     await recordFocus('checking')
-    await shot('05-leo-confirmed', 'changed')
+    await shot('08-confirmed', 'changed')
     await recordFocus('confirmed')
     await byId('answer').press('Space')
-    await shot('06-checked-pickup', 'answering')
-    await shot('07-checked-call', 'answered')
-    await byId('restart').click()
-    await page.waitForSelector('#answer[aria-disabled="false"]')
-    await byId('text').click()
-    await shot('08-text-maya', 'offer')
-    await byId('answer').press('Enter')
-    await shot('09-text-leo', 'reveal')
-    await byId('text').click()
-    await page.locator('#guide summary').click()
-    await shot('10-sources', 'reveal')
-    await page.locator('#guide summary').click()
-    await byId('compare').press('Enter')
-    await phase('checking')
+    await shot('09-pickup', 'answering')
+    await shot('10-connected', 'answered')
+    await byId('another').press('Enter')
     await byId('cut').press('Enter')
     await phase('retrying')
     await page.waitForFunction(
@@ -123,12 +120,37 @@ try {
     await page.evaluate(() => {
       const real = MessagePort.prototype.postMessage
       MessagePort.prototype.postMessage = function (data, ...args) {
-        if (typeof data === 'string') data = data.replace('"revision":2', '"revision":1')
+        if (typeof data === 'string' && data.includes('"revision":2')) {
+          data = data.replace('"revision":2', '"revision":1')
+          MessagePort.prototype.postMessage = real
+        }
         real.call(this, data, ...args)
       }
     })
     await byId('restore').press('Enter')
     await shot('28-stale-reply', 'failed')
+    await recordFocus('failed')
+    await byId('restore').press('Enter')
+    await shot('29-check-again', 'checking')
+    await shot('30-recovered', 'changed')
+    await page.locator('#guide summary').click()
+    await shot('31-sources', 'changed')
+    await page.locator('#guide summary').click()
+    await byId('restart').press('Enter')
+    await shot('32-still', 'offer')
+    await byId('text').click()
+    await shot('33-text-opening', 'offer')
+    await byId('ask').press('Enter')
+    await shot('34-text-status', 'retrying')
+    await byId('text').click()
+    await shot('35-asked', 'retrying')
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: page.viewportSize() })
+    await fallback.goto(baseURL)
+    await fallback.screenshot({
+      path: new URL(width + '-36-noscript.png', folder).pathname,
+      fullPage: true,
+    })
+    await fallback.close()
     await page.close()
     console.log('Captured', width)
   }

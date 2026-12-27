@@ -1,12 +1,18 @@
 import { test, expect } from '@playwright/test'
 import axe from 'axe-core'
-import { phases } from '../lib/desk.js'
+import { phases, initial, minuteMs } from '../lib/desk.js'
 import { c } from '../copy.js'
 
-const state = (page, p) => expect(page.locator('main')).toHaveAttribute('data-phase', p)
+async function state(page, phase) {
+  await expect(page.locator('main')).toHaveAttribute('data-phase', phase, { timeout: 10000 })
+  const head = c.headlines[phase].join(' ').replace('{name}', await page.locator('#name').textContent())
+  await expect(page.locator('h1')).toHaveText(head)
+  const rect = await page.locator('#answer').boundingBox()
+  expect(rect.height).toBeGreaterThanOrEqual(44)
+}
 const live = (page) => page.getByRole('status')
 const errors = new WeakMap()
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
   const issues = []
   errors.set(page, issues)
   page.on('pageerror', (e) => issues.push(e.message))
@@ -14,7 +20,7 @@ test.beforeEach(async ({ page }) => {
     if (m.type() === 'error') issues.push(m.text())
   })
   page.on('request', (r) => {
-    if (!r.url().startsWith('http://127.0.0.1:5314/')) issues.push(r.url())
+    if (new URL(r.url()).origin !== new URL(baseURL).origin) issues.push(r.url())
   })
   page.on('response', (r) => {
     if (r.status() >= 400) issues.push(r.url())
@@ -33,8 +39,21 @@ test.beforeEach(async ({ page }) => {
     }
   })
   await page.goto('/')
-  await state(page, 'offer')
   await expect(page.locator('#answer')).toBeEnabled()
+  await page.evaluate(() => {
+    const invoke = signalR.HubConnection.prototype.invoke
+    window.invocations = []
+    signalR.HubConnection.prototype.invoke = async function (...args) {
+      const entry = { state: this.state, args }
+      window.invocations.push(entry)
+      try {
+        return await invoke.call(this, ...args)
+      } catch (error) {
+        entry.error = error.message
+        throw error
+      }
+    }
+  })
 })
 test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]))
 
@@ -64,146 +83,175 @@ const calls = (page) =>
   page.evaluate(() =>
     window.framesSeen.filter((f) => f.type === 1).map((f) => [f.target, ...f.arguments]),
   )
-test('same interruption, different pickup order, keyboard focus and start over', async ({
-  page,
-  browserName,
-}) => {
-  const answer = page.locator('#answer'),
-    compare = page.locator('#compare'),
-    ask = page.locator('#ask')
-  await expect(page.locator('#condition')).toHaveText(c.deskOff)
-  await expect(page.locator('#intro')).toContainText('4 minutes')
-  await expect(page.locator('#scenario')).toBeHidden()
-  await expect(page.locator('#lab')).toBeHidden()
-  await expect(page.locator('#age')).toBeHidden()
-  await expect(ask).toBeHidden()
-  await expect(answer).toHaveAccessibleDescription(c.first + ' ' + c.status.offer)
-  await expect(answer).toBeInViewport()
-  await expect(live(page)).toContainText(c.first)
-  expect(await page.locator('body').innerText()).not.toContain(c.next)
-  await page.keyboard.press('k')
-  await expect(page.locator('#history li')).toHaveCount(1)
-  await page.locator('#motion').focus()
-  await page.keyboard.press(tab(browserName))
-  await expect(answer).toBeFocused()
-  await page.keyboard.press('Space')
-  await state(page, 'taking')
-  await page.keyboard.press('Enter')
-  await state(page, 'reveal')
-  await expect(answer).toBeFocused()
-  await expect(page.locator('#name')).toHaveText(c.next)
-  await expect(page.locator('#intro')).toContainText(c.first)
-  await expect(live(page)).toContainText('You answered ' + c.next)
-  expect(await calls(page)).toEqual([['Current'], ['AnswerWaiting']])
-  expect(
-    await page.evaluate(() => window.framesSeen.filter((f) => f.type === 3).map((f) => f.result)),
-  ).toEqual([
-    { caller: 'first', revision: 1, answered: false },
-    { caller: 'next', revision: 2, answered: true },
-  ])
-  await page.keyboard.press(tab(browserName))
-  await expect(compare).toBeFocused()
-  await page.keyboard.press('Enter')
-  await state(page, 'checking')
-  await expect(ask).toBeFocused()
-  await expect(page.locator('#condition')).toHaveText(c.deskOn)
-  await expect(page.locator('#name')).toHaveText(c.first)
-  await expect(live(page)).toContainText('Checking')
-  await expect(answer).toBeDisabled()
-  await answer.evaluate((button) => button.click())
-  await page.keyboard.press('k')
-  await expect(page.locator('#report')).toContainText(c.blocked)
-  expect(await calls(page)).toEqual([['Current'], ['AnswerWaiting'], ['Current'], ['Current']])
-  await state(page, 'changed')
-  await expect(ask).toBeFocused()
-  await expect(page.locator('#name')).toHaveText(c.next)
-  await expect(live(page)).toContainText(c.allowed)
-  await expect(answer).toBeEnabled()
-  await page.keyboard.press(tab(browserName))
-  await expect(answer).toBeFocused()
-  await page.keyboard.press('Enter')
-  await state(page, 'answered')
-  await expect(answer).toBeFocused()
-  expect(await calls(page)).toEqual([
-    ['Current'],
-    ['AnswerWaiting'],
-    ['Current'],
-    ['Current'],
-    ['Answer', 'next', 2],
-  ])
-  expect(
-    await page.evaluate(() => window.framesSeen.filter((f) => f.protocol === 'json').length),
-  ).toEqual(4)
-  await page.locator('#restart').click()
-  await state(page, 'offer')
-  await expect(answer).toBeFocused()
-  await expect(answer).toBeEnabled()
-  await expect(page.locator('#name')).toHaveText(c.first)
-  await expect(page.locator('#scenario')).toBeHidden()
-})
-test('opening and reveal fit, no early disclosure, text-only and paused pickup', async ({ page }) => {
-  const words = await page.evaluate(
+
+const wordCount = (page) =>
+  page.evaluate(
     () =>
       ['header', '.hero', '.caption', '#guide summary']
-        .map((s) => document.querySelector(s).innerText)
+        .map((selector) => document.querySelector(selector).innerText)
         .join(' ')
         .trim()
         .split(/\s+/).length,
   )
-  expect(words).toBeLessThanOrEqual(60)
+const widths = [
+  320, 360, 370, 371, 390, 500, 740, 741, 768, 920, 921, 1024, 1140, 1141, 1280, 1440, 1920,
+]
+async function checkFit(page) {
+  const overflow = await page.evaluate(() => {
+    const button = document.querySelector('#answer').getBoundingClientRect()
+    const screen = document.querySelector('.display').getBoundingClientRect()
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      small: button.height < 44,
+      outside:
+        button.bottom > screen.bottom + 1 ||
+        button.top < screen.top - 1 ||
+        button.right > screen.right + 1,
+    }
+  })
+  expect(overflow).toEqual({ overflow: false, small: false, outside: false })
+}
+test('warning, clock, offline Answer rejection, confirmed pickup and next exercise', async ({
+  page,
+  browserName,
+}) => {
+  const answer = page.locator('#answer')
+  await expect(page.locator('#condition')).toHaveText(c.exampleLabel)
+  await expect(page.locator('#warning')).toHaveText(c.warning)
+  await expect(page.locator('#warning')).toBeVisible()
+  await expect(page.locator('#source blockquote')).toHaveText(c.quote)
+  await expect(page.locator('#source a')).toHaveAttribute('href', /#page=17$/)
+  await expect(page.locator('#source p')).toHaveText(c.caveat)
+  // WebKit can round the intersection ratio down even when all four edges fit.
+  const source = page.locator('#source')
+  await expect(source).toBeVisible()
+  expect(
+    await source.evaluate((element) => {
+      const { top, right, bottom, left } = element.getBoundingClientRect()
+      return top >= 0 && left >= 0 && right <= innerWidth && bottom <= innerHeight
+    }),
+  ).toBe(true)
+  await expect(page.locator('#scenario')).toBeHidden()
+  await expect(page.locator('#age')).toBeHidden()
+  await expect(page.locator('.caption a')).toHaveAttribute('href', 'https://github.com/PohTeyToe')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
+  await answer.focus()
+  await state(page, 'offer')
+  await expect(page.locator('#elapsed')).toHaveText(c.timer(initial.minutes))
+  await expect(page.locator('.ticks .filled')).toHaveCount(initial.minutes)
+  await expect(page.locator('#warning')).toBeHidden()
+  await expect(page.locator('#flash')).toBeHidden()
+  await expect(page.locator('main')).toHaveClass(/offline/)
+  await expect(page.locator('#name')).toHaveText(c.first)
+  await expect(answer).toBeEnabled()
+  await expect(answer).toBeFocused()
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
+  await page.keyboard.press('Space')
+  await state(page, 'retrying')
+  await expect(live(page)).toContainText(c.missed)
+  await expect(page.locator('#intro')).toContainText(c.missed)
+  await expect(answer).toBeDisabled()
+  await expect(answer).toBeFocused()
+  await expect(page.locator('#age')).toContainText('4 minutes')
+  expect(await calls(page)).toEqual([['Current']])
+  const attempts = await page.evaluate(() => window.invocations)
+  expect(attempts).toEqual([
+    {
+      state: 'Reconnecting',
+      args: ['Answer', 'first', 1],
+      error: expect.stringContaining('Cannot send data'),
+    },
+  ])
+  await page.locator('#restore').press('Enter')
+  await state(page, 'checking')
+  await expect(answer).toBeDisabled()
+  await state(page, 'changed')
+  await expect(page.locator('#restore')).toBeFocused()
+  await expect(answer).toBeEnabled()
+  await page.keyboard.press(tab(browserName))
+  await expect(answer).toBeFocused()
+  await page.keyboard.press('Space')
+  await state(page, 'answered')
+  expect(await calls(page)).toEqual([['Current'], ['Current'], ['Answer', 'next', 2]])
+  await page.keyboard.press(tab(browserName))
+  await expect(page.locator('#another')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#minutes')).toBeFocused()
+  await expect(page.locator('#scenario')).toBeInViewport()
+  await page.locator('#restart').click()
+  await state(page, 'warning')
+  await expect(answer).toBeFocused()
+  await expect(page.locator('#name')).toHaveText(c.first)
+})
+test('pause holds the clock, status works without pickup, accessible at both widths', async ({
+  page,
+}) => {
+  await page.locator('#motion').click()
+  const clock = page.locator('#elapsed')
+  const frozen = await clock.textContent()
+  await page.waitForTimeout(minuteMs + 150)
+  await expect(clock).toHaveText(frozen)
+  expect(
+    await page.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running')),
+  ).toBe(true)
   await page.evaluate(axe.source)
   const audit = () =>
     page.evaluate(async () =>
       (await axe.run()).violations.map((v) => [v.id, v.nodes.map((x) => x.target)]),
     )
-  const sweep = async () => {
-    for (const width of [
-      320, 360, 370, 371, 390, 500, 740, 741, 768, 920, 921, 1024, 1140, 1141, 1280, 1440, 1920,
-    ]) {
-      await page.setViewportSize({ width, height: 844 })
-      const size = await page.evaluate(() => {
-        const b = document.querySelector('#answer').getBoundingClientRect()
-        const display = document.querySelector('.display').getBoundingClientRect()
-        return (
-          document.documentElement.scrollWidth <= innerWidth &&
-          b.height >= 44 &&
-          b.bottom <= display.bottom + 1 &&
-          b.top >= display.top &&
-          b.bottom <= innerHeight
-        )
-      })
-      expect(size, 'Answer fits at ' + width).toBe(true)
-    }
-  }
   expect(await audit()).toEqual([])
-  await sweep()
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 844 })
+    await checkFit(page)
+  }
   await page.locator('#motion').click()
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  await state(page, 'offer')
+  expect(await audit()).toEqual([])
   await page.locator('#text').click()
   await expect(page.locator('#transcript')).toHaveText(await live(page).textContent())
   await expect(page.locator('#transcript')).not.toContainText(c.next)
-  await page.locator('#answer').click()
-  await state(page, 'reveal')
-  await expect(page.locator('#transcript')).toHaveText(await live(page).textContent())
-  await expect(page.locator('#transcript')).toContainText(c.next)
-  expect(await audit()).toEqual([])
-  await page.locator('#text').click()
-  await sweep()
-  expect(await audit()).toEqual([])
-  await page.locator('#text').click()
-  await page.locator('#compare').click()
-  await state(page, 'checking')
+  await page.locator('#ask').press('Enter')
+  await state(page, 'retrying')
+  await expect(page.locator('#ask')).toBeFocused()
+  await expect(page.locator('#transcript')).toContainText(c.first)
   await expect(page.locator('#transcript')).toContainText(c.blocked)
-  await state(page, 'changed')
-  await expect(page.locator('#transcript')).toContainText(c.allowed)
+  await expect(page.locator('#transcript')).toContainText('4 minutes')
+  await expect(live(page)).not.toContainText(c.missed)
+  expect(await page.evaluate(() => window.invocations)).toEqual([])
   expect(await audit()).toEqual([])
+})
+test('reduced motion starts at the decision, with a static fallback if scripting is off', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await state(page, 'offer')
+  await expect(page.locator('#elapsed')).toHaveText('4 min')
+  await expect(page.locator('#motion')).toBeDisabled()
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  await page.keyboard.press('k')
+  await state(page, 'retrying')
+  await expect(page.locator('#answer')).toBeDisabled()
+  await expect(page.locator('#report')).toContainText(c.first)
+  const other = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    await other.goto(baseURL)
+    await expect(other).toHaveTitle(c.title)
+    await expect(other.locator('noscript p')).toHaveText(c.noScript)
+    await expect(other.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      c.description,
+    )
+  } finally {
+    await other.close()
+  }
 })
 test.describe('manual interruption', () => {
   test.beforeEach(async ({ page }) => {
-    await page.locator('#answer').click()
-    await state(page, 'reveal')
-    await page.locator('#compare').click()
-    await expect(live(page)).toContainText('Checking')
+    await page.locator('#ask').click()
+    await state(page, 'retrying')
     await page.evaluate(() => {
       window.framesSeen.length = 0
     })
@@ -284,7 +332,7 @@ test.describe('manual interruption', () => {
     ).toBe(true)
     expect((await logMatches(page)).join(' ')).toContain('answered ' + c.next)
     await page.reload()
-    await state(page, 'offer')
+    await state(page, 'warning')
     await expect(page.locator('#name')).toHaveText(c.first)
   })
   test('finite retries, manual restart, same caller and text-only mode', async ({ page }) => {
@@ -338,6 +386,7 @@ test.describe('manual interruption', () => {
     await page.locator('#minutes').fill('31')
     await page.locator('#cut').click()
     await expect(page.locator('#error')).toBeVisible()
+    await expect(page.locator('#minutes')).toBeFocused()
     await expect(page.locator('#age')).toContainText('4 minutes')
     await page.locator('#minutes').fill('30')
     await page.locator('#more').click()
@@ -373,10 +422,9 @@ test.describe('manual interruption', () => {
       )
     expect(await audit()).toEqual([])
     await page.locator('#mode').selectOption('limit')
-    for (const width of [
-      320, 360, 370, 371, 390, 500, 740, 741, 768, 920, 921, 1024, 1140, 1141, 1280, 1440, 1920,
-    ]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: 844 })
+      await checkFit(page)
       const overflow = await page.evaluate(() =>
         [document.documentElement, ...document.querySelectorAll('button,td,th,.display,header,select')]
           .filter((x) => x.scrollWidth > x.clientWidth + 1)
@@ -387,7 +435,7 @@ test.describe('manual interruption', () => {
     await page.locator('#text').click()
     expect(await audit()).toEqual([])
   })
-  test('a stale peer reply is refused and a new cut recovers', async ({ page }) => {
+  test('a stale reply is refused, Try again repeats the read without a cut', async ({ page }) => {
     await page.evaluate(() => {
       const real = MessagePort.prototype.postMessage
       MessagePort.prototype.postMessage = function (data, ...args) {
@@ -400,13 +448,21 @@ test.describe('manual interruption', () => {
     })
     await page.locator('#restore').press('Enter')
     await state(page, 'failed')
+    await expect(page.locator('#condition')).toHaveText(c.live)
+    await expect(page.locator('#badge')).toHaveText(c.status.failed)
     await expect(page.locator('#restore')).toBeFocused()
     await expect(page.locator('#answer')).toBeDisabled()
     await expect(page.locator('#name')).toHaveText(c.first)
     await expect(live(page)).toContainText(c.say.failed)
-    await run(page, 7, 'changed')
-    await page.locator('#restore').press('Enter')
+    await page.getByRole('button', { name: c.retry }).press('Enter')
+    await state(page, 'checking')
+    await expect(page.locator('#answer')).toBeDisabled()
     await state(page, 'changed')
+    await expect(page.locator('#restore')).toBeFocused()
+    expect(await calls(page)).toEqual([['Current'], ['Current'], ['Current']])
+    expect(
+      await page.evaluate(() => window.framesSeen.filter((f) => f.protocol === 'json').length),
+    ).toEqual(2)
     await expect(page.locator('#answer')).toBeEnabled()
   })
 })

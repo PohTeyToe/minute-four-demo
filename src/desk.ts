@@ -10,8 +10,11 @@ export const fadeAt = 3 // minutes on the invented clock
 export const schedule = [0, 2, 10, 30] // Microsoft's opt-in schedule, seconds
 export const speed = 10
 export const replyDelay = 2600
-export const uncheckedPhases = ['offer', 'taking', 'reveal'] as const
-export type Desk = 'unchecked' | 'replay' | 'practice'
+export const minuteMs = 1400
+export const openingPhases = ['warning', 'fading', 'offer'] as const
+export type Opening = (typeof openingPhases)[number]
+export const openingPhase = (minute: number): Opening =>
+  minute < fadeAt ? 'warning' : minute < initial.minutes ? 'fading' : 'offer'
 export const phases = [
   'retrying',
   'stopped',
@@ -24,7 +27,8 @@ export const phases = [
   'answered',
   'failed',
 ] as const
-export type Phase = (typeof phases)[number] | (typeof uncheckedPhases)[number]
+export type Phase = (typeof phases)[number] | Opening
+export const isOpening = (p: Phase): p is Opening => p === 'warning' || p === 'fading' || p === 'offer'
 export const isWaiting = (p: Phase) => p === 'changed' || p === 'same'
 export const isDown = (p: Phase) => p === 'retrying' || p === 'stopped'
 export const isOld = (p: Phase) => isDown(p) || p === 'restoring' || p === 'checking' || p === 'failed'
@@ -50,11 +54,4 @@ export function answer(snapshot: Snapshot, id: Caller, revision: number): boolea
     return false
   snapshot.answered = true
   return true
-}
-
-// The deliberately naive desk accepts the current call without specifying who it saw.
-export function answerWaiting(snapshot: Snapshot): Snapshot | null {
-  if (!snapshot.caller || snapshot.answered) return null
-  snapshot.answered = true
-  return { ...snapshot }
 }

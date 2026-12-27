@@ -1,12 +1,13 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:5314'
+import { baseURL } from './tests/base.mjs'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.js',
   workers: 1,
   retries: 0,
-  timeout: 45000,
+  timeout: 120000,
+  expect: { timeout: 10000 },
   use: { baseURL, headless: true },
   reporter: 'line',
   projects: ['chromium', 'firefox', 'webkit'].flatMap((browserName) =>
@@ -20,7 +21,7 @@ export default defineConfig({
     })),
   ),
   webServer: {
-    command: 'npm start',
+    command: 'python3 -m http.server ' + new URL(baseURL).port + ' --bind 127.0.0.1',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     stdout: 'ignore',

@@ -8,8 +8,8 @@ export function message(phase: Phase, minutes: number, caller: Caller | null) {
     .replace('{first}', c.first)
     .replace('{next}', c.next)
     .replace('{name}', name)
-    .replace('{time}', c.minutes(minutes))
-  const age = isOld(phase) ? c.age(c.minutes(minutes)) + '.' : ''
+  if (phase === 'warning') return c.warning + ' ' + fact
+  const age = isOld(phase) ? c.age(minutes) + '.' : ''
   const availability = isWaiting(phase) ? c.allowed : isOld(phase) || phase === 'gone' ? c.blocked : ''
   return [fact, age, availability].filter(Boolean).join(' ')
 }

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   answer,
-  answerWaiting,
-  uncheckedPhases,
+  openingPhase,
+  openingPhases,
+  minuteMs,
   bounds,
   confirmed,
   delay,
@@ -26,7 +27,8 @@ test('each minute, boundary, fade, clock label and keyboard response', () => {
   assert.equal(initial.minutes, 4)
   assert.equal(fadeAt, 3)
   assert.equal(replyDelay, 2600)
-  assert.ok(layout.includes('15.x, pp. 9–10') && layout.includes('#page=17'))
+  assert.ok(layout.includes('iceBar guide, p. 9') && layout.includes('#page=17'))
+  assert.ok(layout.includes('iceBar guide, p. 62') && layout.includes('#page=70'))
   assert.ok(layout.includes('Sample warning lasts 3 minutes.'))
   assert.equal(c.timeMark((3720 / 1000).toFixed(1)), '+3.7s')
   for (let n = -3; n <= 33; n++) {
@@ -69,7 +71,7 @@ test('only a fresh, well-formed reply can permit Answer', () => {
     assert.equal(message(p, 4, 'next').includes('available'), isWaiting(p))
     assert.ok(c.status[p] && c.focusRules[p] && !message(p, 4, 'next').includes('{'))
   }
-  assert.deepEqual(Object.keys(c.say), [...uncheckedPhases, ...phases])
+  assert.deepEqual(Object.keys(c.say), [...openingPhases, ...phases])
 })
 test('a stale action, a changed caller, an empty line and a second pickup cannot answer', () => {
   const s = { caller: 'next', revision: 6, answered: false }
@@ -110,13 +112,23 @@ test('real policy formula, version and licensed local bundle', () => {
   )
 })
 
-test('the unchecked desk answers the current caller once without an identity argument', () => {
-  const current = { caller: 'next', revision: 2, answered: false }
-  assert.equal(answerWaiting({ ...current, caller: null }), null)
-  assert.deepEqual(answerWaiting(current), { caller: 'next', revision: 2, answered: true })
-  assert.equal(answerWaiting(current), null)
-  for (const p of uncheckedPhases) assert.ok(!message(p, initial.minutes, 'next').includes('{'))
-  assert.match(message('offer', initial.minutes, 'first'), /4 minutes.*Maya Chen/)
-  assert.match(message('reveal', initial.minutes, 'next'), /Maya Chen.*Leo Park/)
-  assert.ok(c.intro(c.minutes(initial.minutes)).includes('4 minutes'))
+test('the warning fades before the question while time advances', () => {
+  assert.deepEqual(
+    Array.from({ length: initial.minutes + 1 }, (_, i) => openingPhase(i)),
+    ['warning', 'warning', 'warning', 'fading', 'offer'],
+  )
+  assert.equal(initial.minutes * minuteMs, 5600)
+  assert.equal(c.timer(initial.minutes), '4 min')
+  assert.match(message('warning', 0, 'first'), /^Server not responding!/)
+  assert.match(message('offer', initial.minutes, 'first'), /Maya Chen.*Would you press Answer/)
+  const heads = [...phases].map((phase) => c.headlines[phase].join(' '))
+  assert.equal(new Set(heads).size, phases.length)
+})
+test('preview copy and fallback are in the served HTML', () => {
+  const html = readFileSync('index.html', 'utf8')
+  assert.ok(html.includes('<title>' + c.title + '</title>') && html.includes(c.noScript))
+  for (const field of ['og:title', 'og:description', 'twitter:title', 'twitter:description']) {
+    const text = field.endsWith('title') ? c.title : c.description
+    assert.ok(html.includes(field + '" content="' + text + '"'))
+  }
 })

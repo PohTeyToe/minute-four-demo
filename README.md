@@ -1,36 +1,38 @@
 # Minute four
 
-Press **Answer** while the screen shows Maya Chen. The first desk picks up Leo Park. Select **Replay with a check** to go back to the same interruption. Watch the name change before Answer becomes available.
+The cable comes loose. A warning fades away. Maya Chen’s name is still on the screen. Would you press **Answer**?
 
-Both desks are invented. The comparison asks what a contact centre agent can know when a connection returns. ComputerTalk did not commission this exercise.
+Start with `npm start` or `python3 -m http.server 5314 --bind 127.0.0.1` and open [the desk](http://127.0.0.1:5314/). The committed site only needs a static file server. The example runs in one tab, with no account, real calls, analytics or external requests. Following a source or author link opens the relevant site.
 
-## Try it locally
+## What comes from the guide
 
-Serve this folder with `python3 -m http.server 5314 --bind 127.0.0.1` and visit [the desk](http://127.0.0.1:5314/). Committed browser files are ready to serve. The site has no runtime dependency on npm, outside services, cookies, user accounts, persistent storage or an application server. Following the two source links deliberately opens the publishers' sites.
+ComputerTalk’s September 2025 iceBar for Web 15.x guide describes the warning fading while iceManager keeps trying to reconnect on [printed page 9](https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=17). It leaves other indicators unspecified. Live iceBar may show more. [Printed page 62](https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=70) describes the caller’s name and when Answer becomes available in a headset example with a voice connection.
 
-### Try it without looking at the drawing
+ComputerTalk didn’t commission this exercise. The desk, callers, lingering name, availability of Answer during a disconnection, timings and proposed status are invented. No live ice service was tested. Each illustrated minute takes 1.4 seconds. The warning starts to fade at minute three. The clock stops at four or when you act. **Pause** stops the illustration and clock. Reduced motion opens directly on the question.
 
-1. Switch to **Text only**. Focus **Answer**, press Space and listen for the name on the line. Tab to **Replay with a check** and press Enter.
-2. The explicit replay puts focus on **What do I know?**. Press K to repeat the status. A new reply updates the caller without moving focus. Tab to **Answer** and press Enter. The K shortcut can be switched off.
-3. Change the return time, caller or retries and select **Cut link**. That starts a new exercise at **What do I know?**. Tab to **Restore link** and leave focus there. Listen for the caller before tabbing to **Answer**. Try the same caller and an empty line.
-4. Compare the live region to the announcement history and expand the focus rules. History records the checked desk’s DOM updates in elapsed real seconds for the current run. A screen reader may combine, omit or defer messages. No speech output was tested.
+## Why the first press fails
 
-## Evidence and scope
+An agent should be able to tell whether the desk can accept an action before trying it. Here, **Answer** always requests the displayed caller and revision. The local peer checks both and refuses duplicate pickups.
 
-ComputerTalk's [iceBar for Web 15.x manual](https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=17), printed pages 9–10, September 2025, describes an error message that fades while iceManager keeps attempting recovery. It leaves other indicators unspecified. This exercise uses original artwork and sample behavior. It makes no claim about the deployed UI, a live call or how ComputerTalk implements retry.
+1. Microsoft’s unmodified SignalR 11.0.0 browser client reads Maya with `Current()`. The simulated transport disconnects. The local peer changes its record while the client tries to reconnect.
+2. Press **Answer** and the client tries `Answer('first', 1)` in the Reconnecting state. SignalR rejects the invocation before any Answer frame reaches the peer. The call never goes through. A demonstration that picked up someone else would require a different operation that ignored the requested identity. This one uses the same operation throughout.
+3. **What do I know?** or **K** reveals the same last update and retry status without attempting a pickup. Either path leaves Answer locked.
+4. **Restore link** reconnects the client. The desk waits for a fresh `Current()` reply even after the transport is back. The peer waits 2.6 seconds before replying. Once Leo Park is confirmed, **Answer** sends `Answer('next', 2)`. The peer acknowledges the pickup after 650 ms. A stale reply leaves Answer locked. **Try again** repeats the read on the existing connection.
 
-- The clock jumps to a chosen return time from 1 to 30 minutes. Scenario time stays there. The three-minute warning threshold, four-minute opening scene, people and timing are invented. Cutting again starts a fresh scenario with the original contact.
-- A real Microsoft SignalR browser client starts, negotiates with a local double, reads the first contact, loses its MessageChannel transport, and retries. Restore enables the next connection or explicitly restarts an exhausted client. The peer delays its new caller reply by 2.6 seconds. The two guided runs restore the link automatically. The adjustable exercise waits for you to restore it. Every run owns a separate peer. The old run cannot deliver into the new one.
-- **Continue** retries immediately, then every 900 ms. **Stop after 4 tries** uses delays of 0, 200, 1,000 and 3,000 ms. Both are custom policies. [Microsoft's no-argument automatic reconnect](https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client?view=aspnetcore-11.0#automatically-reconnect) opts into four delays of 0, 2, 10 and 30 seconds. Automatic reconnect is otherwise off. Neither schedule is attributed to ice. The short run accelerates retry delays only. The return-minute selection does not advance the browser's clock.
-- On both guided runs the client receives Maya at revision 1 and the local peer changes the caller to Leo at revision 2 while disconnected. The first desk sends `AnswerWaiting()` without a fresh read. The peer takes the waiting call and sends back the caller it actually picked up.
-- On replay, `Current()` must deliver a fresh, valid snapshot before the desk can send `Answer(caller, revision)`. The peer checks both arguments again. Each path accepts only one pickup and delays its acknowledgement by 650 ms. The page sends no input to a real hub and records no analytics. Reload clears the exercise.
+[LocalLink](src/link.ts) simulates negotiation, transport and the contact centre using a MessageChannel. Each exercise owns its channel. Only the active exercise can update the desk. The retry policies use real browser time, independently of the illustrated clock. **Continue** tries immediately, then every 900 ms. **Stop after 4 tries** waits 0, 200, 1,000 and 3,000 ms. That scales [Microsoft’s opt-in default delays](https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client?view=aspnetcore-11.0#automatically-reconnect) of 0, 2, 10 and 30 seconds by a factor of ten. Both policies belong to this example.
+
+## Keyboard exercise
+
+Switch to **Text only**. Use **What do I know?**, tab to **Restore link** and press Enter. Leave focus there while the caller is checked. Tab to **Answer** after the name arrives. After pickup, **Try another interruption** focuses the minutes field. Pick a return time from 1 to 30 minutes and try the same caller, a different caller or an empty line. **Cut link** starts a new exercise. The K shortcut can be turned off.
+
+Compare the live message with the history and focus table. Times are elapsed seconds from the start of the current run. History records DOM updates. A screen reader may combine, defer or omit them. Actual speech hasn’t been tested.
 
 ## Development
 
-Use Node 24. `npm ci`, then `npx playwright install chromium firefox webkit` if the matching browsers are missing, then `npm test`. The runner uses one worker and starts a loopback-only server if needed. `npm run build` type-checks, verifies the SignalR distribution against the lockfile installation, and emits the static ES modules under lib. Keep the emitted modules in sync with src. All display words are in [copy.js](copy.js).
+Use Node 24 and `npm ci`. If needed, install the pinned browser builds with `npx playwright install chromium firefox webkit`. Run `npm test` to build, check the [desk rules](src/desk.ts) and run the [browser tests](tests/desk.spec.js). The latter inspect client invocations and MessageChannel frames separately, plus focus, accessibility, layout and the no-script fallback.
 
-[Desk rules](src/desk.ts) and [announcements](src/status.ts) have no browser dependencies. [Local transport](src/link.ts) implements only what the exercise needs. [Keyboard and integration checks](tests/desk.spec.js) inspect actual hub frames, accessibility properties, log entries and focus. Run `node tests/capture.mjs` with the server running to record the states outside this folder. The final failure screenshot uses a deliberately stale test reply.
+Edit the words in [copy.js](copy.js). Run `npm run build` to type-check, verify the SignalR bundle and license, render the HTML preview and fallback from [the template](src/index.html), and emit the browser modules. Commit the generated files with the sources.
 
-## Distribution
+With the server running, `node tests/capture.mjs` saves the exercise states and selected accessibility trees outside the site. The failure example injects a stale revision in the test only. Tests and capture share [one base URL](tests/base.mjs). Set `BASE_URL` to use another loopback port.
 
-[Sources and licenses](vendor/README.md). The two portraits, headset mark and desk are original SVG drawings. No ComputerTalk code, logos, screenshots or customer data are bundled.
+[Sources and licenses](vendor/README.md). The desk, portraits and headset mark are original SVG drawings. No ComputerTalk screenshots, code, logos or customer data are bundled.

@@ -11,8 +11,10 @@ import {
   isWaiting,
   validMinutes,
   fadeAt,
+  minuteMs,
+  openingPhase,
+  isOpening,
   phases,
-  type Desk,
   type Snapshot,
   type Phase,
   type Scenario,
@@ -23,18 +25,19 @@ import { message } from './status.js'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => el<HTMLInputElement>(id)
-const app = el('app')
-app.innerHTML = layout
-document.title = c.title
-let desk: Desk = 'unchecked'
-let phase: Phase = 'offer'
+el('app').innerHTML = layout
+const app = el('desk')
+let phase: Phase = 'warning'
 let run = initial
 let latest: Snapshot = { caller: 'first', revision: 1, answered: false }
 let link: LocalLink
 let hub: ReturnType<LocalLink['hub']>
-let started = 0,
-  asked = false,
-  booting = true
+let started = 0
+let asked = false
+let booting = true
+let missed = false
+let paused = false
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const locked = (id: string, value: boolean) => el(id).setAttribute('aria-disabled', String(value))
 const status = () => message(phase, run.minutes, latest.caller)
 const notice = el('live')
@@ -47,78 +50,104 @@ function announce(text: string) {
   // A fresh node also generates a mutation for two identical queries.
   notice.replaceChildren(document.createTextNode(text))
 }
-function deskHeadline(name: string) {
-  if (phase === 'failed') return [c.status.failed, '', c.say.failed]
-  if (phase === 'reveal') return [c.picked, c.callerName(name), c.mismatch(c.first, name)]
-  if (desk === 'unchecked') return [c.heading, c.emphasis, c.intro(c.minutes(run.minutes))]
-  if (desk === 'practice') return [c.heading, c.emphasis, isDown(phase) ? c.practice : status()]
-  if (phase === 'answered') return [c.picked, c.callerName(name), c.after(name)]
-  if (phase === 'changed') return [c.confirmed, c.callerName(name), c.ready(c.first, name)]
-  if (phase === 'answering') return [c.confirmed, c.callerName(name), status()]
-  return [c.before, c.verify, c.hold]
+
+// Only the illustrated minutes are accelerated. SignalR uses real browser time.
+let tick: number | undefined
+let due = 0
+let remaining = minuteMs
+function stopClock() {
+  if (tick !== undefined) {
+    clearTimeout(tick)
+    remaining = Math.max(0, due - performance.now())
+    tick = undefined
+  }
 }
-
-function present(name: string, lost: boolean) {
-  const firstDesk = desk === 'unchecked'
-  const replay = desk === 'replay'
-  app.dataset.desk = desk
-  el('checked').hidden = firstDesk
-  el('result').hidden = phase !== 'reveal'
-  el('cue').hidden = phase !== 'offer' && phase !== 'taking'
-  el('restart').hidden = firstDesk && phase !== 'failed'
-  el('scenario').hidden = firstDesk
-  el('lab').hidden = firstDesk
-  el('restore').hidden = desk !== 'practice'
-  el('skip').setAttribute('href', firstDesk ? '#answer' : '#ask')
-  el('condition').innerHTML = firstDesk
-    ? c.deskOff
-    : replay
-      ? c.deskOn
-      : icon(lost ? 'cut' : 'restore') +
-        (phase === 'failed' ? c.status.failed : lost ? c.lost : phase === 'checking' ? c.back : c.live)
-
-  const parts = deskHeadline(name)
-  el('headline').textContent = parts[0]
-  el('emphasis').textContent = parts[1]
-  el('intro').textContent = parts[2]
+function paintTime() {
+  el('elapsed').textContent = c.timer(run.minutes)
+  document
+    .querySelectorAll('.ticks i')
+    .forEach((bar, index) => bar.classList.toggle('filled', index < run.minutes))
 }
-
+function scheduleTick() {
+  if (paused || reduced.matches || !isOpening(phase) || run.minutes >= initial.minutes || booting)
+    return
+  due = performance.now() + remaining
+  tick = window.setTimeout(() => {
+    tick = undefined
+    remaining = minuteMs
+    run.minutes++
+    paintTime()
+    if (openingPhase(run.minutes) !== phase) {
+      el('flash').classList.toggle('leaving', run.minutes === fadeAt)
+      update(openingPhase(run.minutes))
+    }
+    scheduleTick()
+  }, remaining)
+}
 function draw() {
-  const canAnswer = (phase === 'offer' || isWaiting(phase)) && !booting
-  const onCall = phase === 'answered' || phase === 'reveal'
+  const opening = isOpening(phase)
+  const canAnswer = (opening || isWaiting(phase)) && !booting
   const old = isOld(phase)
   const lost =
-    isDown(phase) || phase === 'restoring' || (phase === 'failed' && hub.state !== 'Connected')
+    opening ||
+    isDown(phase) ||
+    phase === 'restoring' ||
+    (phase === 'failed' && hub.state !== 'Connected')
   const name = latest.caller ? c[latest.caller] : c.empty
   app.dataset.phase = phase
+  app.classList.toggle('opening', opening)
   app.classList.toggle('offline', lost)
-  present(name, lost)
-  el('age').hidden = desk === 'unchecked'
-  el('caption').hidden = desk === 'unchecked' && !onCall
-  el('badge').innerHTML =
-    icon(
-      phase === 'offer'
-        ? 'phone'
-        : phase === 'retrying' || phase === 'checking' || phase === 'restoring'
-          ? 'retry'
-          : phase === 'stopped' || phase === 'failed'
-            ? 'warn'
-            : 'check',
-    ) + c.status[phase]
-  el('caption').textContent = old ? c.last : onCall ? c.speaking : latest.caller ? c.now : ''
+  for (const id of ['scenario', 'lab', 'restart', 'restore']) el(id).hidden = opening
+  el('another').hidden = phase !== 'answered'
+  el('timeline').hidden = !opening
+  el('source').hidden = !opening
+  el('intro').hidden = opening
+  el('condition').innerHTML = opening
+    ? c.exampleLabel
+    : icon(lost ? 'cut' : 'restore') + (lost ? c.lost : phase === 'checking' ? c.back : c.live)
+  const headline = c.headlines[phase]
+  el('headline').textContent = headline[0]
+  el('emphasis').textContent = headline[1].replace('{name}', name)
+  el('intro').textContent = isDown(phase)
+    ? [missed ? c.missed : '', c.restoreHint(c.first)].filter(Boolean).join(' ')
+    : status()
+  el('skip').setAttribute('href', opening ? '#answer' : '#ask')
+  paintTime()
+  el('badge').hidden = opening
+  el('age').hidden = opening
+  if (!isOpening(phase)) {
+    const badge =
+      phase === 'retrying' || phase === 'checking' || phase === 'restoring'
+        ? 'retry'
+        : phase === 'stopped' || phase === 'failed'
+          ? 'warn'
+          : 'check'
+    el('badge').innerHTML = icon(badge) + c.status[phase]
+  }
+  el('caption').textContent = opening
+    ? c.caller
+    : old
+      ? c.last
+      : phase === 'answered'
+        ? c.speaking
+        : latest.caller
+          ? c.now
+          : ''
   el('name').textContent = name
-  el('age').innerHTML = icon('clock') + (old ? c.age(c.minutes(run.minutes)) : c.fresh)
+  el('age').innerHTML = icon('clock') + (old ? c.age(run.minutes) : c.fresh)
   el<HTMLImageElement>('face').src = 'assets/' + (latest.caller ?? 'none') + '.svg'
-  el('warning').hidden = !(isDown(phase) && run.minutes < fadeAt)
-  if (!isDown(phase)) el('flash').classList.remove('fading')
+  el('warning').hidden = !(phase === 'warning' || (isDown(phase) && run.minutes < fadeAt))
+  if (phase !== 'fading' && !isDown(phase)) el('flash').classList.remove('fading', 'leaving')
   el('answer').setAttribute(
     'aria-describedby',
-    app.classList.contains('plain') ? 'transcript' : 'name badge',
+    app.classList.contains('plain') ? 'transcript' : opening ? 'name' : 'name badge',
   )
   el('answer').innerHTML =
-    icon(canAnswer || onCall ? 'phone' : 'lock') + (onCall ? c.answerActive : c.answer)
+    icon(canAnswer || phase === 'answered' ? 'phone' : 'lock') +
+    (phase === 'answered' ? c.answerActive : c.answer)
   locked('answer', !canAnswer)
-  locked('restore', !isDown(phase) || booting)
+  el('restore').innerHTML = phase === 'failed' ? icon('retry') + c.retry : icon('restore') + c.restore
+  locked('restore', (!isDown(phase) && phase !== 'failed') || booting)
   el('transcript').textContent = status()
   el('report').textContent = status()
   el('report').hidden = !asked || el('intro').textContent === status()
@@ -129,10 +158,10 @@ function draw() {
     )
     .join('')
 }
-function update(next: Phase) {
+function update(next: Phase, prefix = '') {
   phase = next
   draw()
-  announce(status())
+  announce(prefix + status())
 }
 async function refresh(active: LocalLink) {
   if (active !== link) return
@@ -147,36 +176,32 @@ async function refresh(active: LocalLink) {
     if (link === active && phase === 'checking') update('failed')
   }
 }
-async function begin(next: Scenario, view: Desk) {
-  const old = hub
+async function begin(next: Scenario, opening: boolean) {
+  stopClock()
+  remaining = minuteMs
+  const oldHub = hub
   const active = (link = new LocalLink())
   const connection = (hub = active.hub())
   booting = true
   for (const id of ['ask', 'answer', 'restore', 'cut']) locked(id, true)
-  if (old) void old.stop()
-  run = next
-  desk = view
+  if (oldHub) void oldHub.stop()
+  run = { ...next, minutes: opening && !reduced.matches ? 0 : next.minutes }
   asked = false
-  if (view !== 'practice') {
-    latest = { caller: 'first', revision: 1, answered: false }
-    phase = view === 'unchecked' ? 'offer' : 'checking'
-    draw()
-    // Only an explicit switch between desks moves focus. Network events never do.
-    if (old) el(view === 'unchecked' ? 'answer' : 'ask').focus()
-  }
+  missed = false
   el('history').replaceChildren()
   started = performance.now()
   connection.onreconnecting(() => {
-    if (active === link && view === 'practice') update('retrying')
+    if (active !== link) return
+    update(opening ? openingPhase(run.minutes) : 'retrying')
+    scheduleTick()
   })
   connection.onclose(() => {
-    if (active === link) update(active.online ? 'failed' : 'stopped')
+    if (active === link) {
+      stopClock()
+      update(active.online ? 'failed' : 'stopped')
+    }
   })
-  connection.onreconnected(() => {
-    if (active !== link) return
-    if (view === 'unchecked') update('offer')
-    else void refresh(active)
-  })
+  connection.onreconnected(() => void refresh(active))
   try {
     await connection.start()
     const original = await connection.invoke<Snapshot>('Current')
@@ -186,15 +211,11 @@ async function begin(next: Scenario, view: Desk) {
     active.wait = replyDelay
     booting = false
     app.classList.remove('replay')
-    el('flash').classList.remove('fading')
+    el('flash').classList.remove('fading', 'leaving')
     void app.offsetWidth
-    if (view === 'practice') {
-      if (run.minutes >= fadeAt) el('flash').classList.add('fading')
-      app.classList.add('replay')
-    }
-    // The guided pair resumes at the same point, just as the cable is plugged in.
+    if (!opening && run.minutes >= fadeAt) el('flash').classList.add('fading')
+    app.classList.add('replay')
     active.unplug(run.outcome)
-    if (view !== 'practice') active.online = true
   } catch {
     if (active === link) {
       booting = false
@@ -208,10 +229,11 @@ async function begin(next: Scenario, view: Desk) {
   }
 }
 async function restore() {
-  if (booting || !isDown(phase)) return
+  if (booting || (!isDown(phase) && phase !== 'failed')) return
   const active = link
+  if (phase === 'failed' && hub.state === 'Connected') return refresh(active)
   app.classList.remove('replay')
-  const restart = phase === 'stopped'
+  const restart = hub.state === 'Disconnected'
   update('restoring')
   active.online = true
   if (restart) {
@@ -223,38 +245,32 @@ async function restore() {
     }
   }
 }
-async function takeWaitingCall() {
-  if (phase !== 'offer' || hub.state !== 'Connected') return
-  const active = link
-  update('taking')
-  try {
-    const picked = await hub.invoke<Snapshot | null>('AnswerWaiting')
-    if (active !== link) return
-    if (!picked?.answered || !picked.caller) return update('failed')
-    latest = picked
-    update('reveal')
-  } catch {
-    if (active === link) update('failed')
-  }
+function reveal(attempted: boolean) {
+  stopClock()
+  el('flash').classList.remove('leaving')
+  missed = attempted
+  asked = !attempted
+  update('retrying', missed ? c.missed + ' ' : '')
 }
 async function pickUp() {
   if (booting) return
-  if (desk === 'unchecked') return takeWaitingCall()
-  if (!isWaiting(phase) || !latest.caller) {
-    ask()
-    return
-  }
+  const opening = isOpening(phase)
+  if ((!opening && !isWaiting(phase)) || !latest.caller) return ask()
   const active = link
-  update('answering')
+  // Use the exact same caller-specific invocation on both sides of the interruption.
+  if (!opening) update('answering')
   try {
     const ok = await hub.invoke<boolean>('Answer', latest.caller, latest.revision)
-    if (active === link && (phase as Phase) === 'answering') update(ok === true ? 'answered' : 'failed')
+    if (active === link) update(ok === true ? 'answered' : 'failed')
   } catch {
-    if (link === active) update('failed')
+    if (active !== link) return
+    if (opening && hub.state === 'Reconnecting') reveal(true)
+    else update('failed')
   }
 }
 function ask() {
-  if (booting || desk === 'unchecked') return
+  if (booting) return
+  if (isOpening(phase)) return reveal(false)
   asked = true
   el('report').hidden = el('intro').textContent === status()
   announce(status())
@@ -262,20 +278,25 @@ function ask() {
 el('ask').onclick = ask
 el('restore').onclick = restore
 el('answer').onclick = pickUp
-el('compare').onclick = () => void begin(initial, 'replay')
+el('another').onclick = () => {
+  el('scenario').scrollIntoView({ block: 'center' })
+  input('minutes').focus({ preventScroll: true })
+  input('minutes').select()
+}
 el('restart').onclick = () => {
   el<HTMLFormElement>('scenario').reset()
   validate()
-  void begin(initial, 'unchecked')
+  el('answer').focus()
+  window.scrollTo(0, 0)
+  void begin(initial, true)
 }
 el('text').onclick = () => {
   const enabled = app.classList.toggle('plain')
-  el('answer').setAttribute('aria-describedby', enabled ? 'transcript' : 'name badge')
   el('text').innerHTML = enabled ? icon('eye') + c.picture : icon('text') + c.textOnly
+  draw()
 }
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-let paused = false
 function motion() {
+  stopClock()
   const still = paused || reduced.matches
   app.classList.toggle('still', still)
   el('motion').innerHTML =
@@ -285,6 +306,10 @@ function motion() {
     reduced.matches ? c.motionName : paused ? c.playName : c.pauseName,
   )
   locked('motion', reduced.matches)
+  if (!booting && isOpening(phase) && reduced.matches) {
+    run.minutes = initial.minutes
+    update('offer')
+  } else scheduleTick()
 }
 el('motion').onclick = () => {
   if (!reduced.matches) {
@@ -302,7 +327,6 @@ shortcut.onchange = () => {
 }
 document.addEventListener('keydown', (e) => {
   if (
-    desk === 'unchecked' ||
     !shortcut.checked ||
     e.defaultPrevented ||
     e.repeat ||
@@ -338,6 +362,7 @@ el('scenario').onsubmit = (e) => {
   e.preventDefault()
   if (booting) return
   if (!validate()) {
+    field.focus()
     announce(el('error').textContent!)
     return
   }
@@ -349,7 +374,7 @@ el('scenario').onsubmit = (e) => {
       outcome: input('outcome').value as Outcome,
       mode: input('mode').value as Mode,
     },
-    'practice',
+    false,
   )
 }
-void begin(initial, 'unchecked')
+void begin(initial, true)

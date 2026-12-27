@@ -1,6 +1,15 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import ts from 'typescript'
+import { c } from './copy.js'
 import { deepStrictEqual } from 'node:assert'
+// Keep preview metadata and the no-script message readable without running JavaScript.
+const shell = readFileSync('src/index.html', 'utf8')
+writeFileSync(
+  'index.html',
+  shell.replace(/{{(\w+)}}/g, (_, key) =>
+    c[key].replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
+  ),
+)
 for (const f of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
   const source = readFileSync('src/' + f, 'utf8')
   writeFileSync(

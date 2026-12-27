@@ -24,7 +24,7 @@ export function icon(name: keyof typeof symbols) {
   return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${symbols[name]}</svg>`
 }
 const guide =
-  'https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=17'
+  'https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf'
 const ms =
   'https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client?view=aspnetcore-11.0#automatically-reconnect'
 const citation = (url: string, text: string) =>
@@ -39,14 +39,20 @@ export const layout = `
     <button id="motion">${icon('pause')}${c.pause}</button>
   </div>
 </header>
+<main id="desk">
 <section class="hero" aria-label="${c.deskDemo}">
   <div class="intro">
-    <div class="eyebrow" id="condition"></div>
+    <div class="strip">
+      <div class="eyebrow" id="condition"></div>
+      <div id="timeline" role="timer" aria-label="${c.timerLabel}">
+        ${icon('clock')}<span id="elapsed"></span>
+        <span class="ticks" aria-hidden="true">${'<i></i>'.repeat(initial.minutes)}</span>
+      </div>
+    </div>
     <h1><span id="headline"></span> <em id="emphasis"></em></h1>
     <p class="lead" id="intro"></p>
-    <p class="cue" id="cue">${icon('phone')}${c.instruction}</p>
   </div>
-  <div class="actions" id="checked" hidden>
+  <div class="actions">
     <div class="buttons">
       <button class="primary" id="ask" aria-keyshortcuts="K">${c.query} <kbd aria-hidden="true">${c.key}</kbd></button>
       <button class="secondary" id="restore">${icon('restore')} ${c.restore}</button>
@@ -93,12 +99,16 @@ export const layout = `
       <div id="warning" hidden>${icon('warn')}${c.warning}</div>
     </div>
   </div>
-  <div class="actions" id="result" hidden>
-    <button class="primary" id="compare">${icon('retry')}${c.replay}</button>
-  </div>
+  <figure id="source">
+    <blockquote>${c.quote}</blockquote>
+    <figcaption>${citation(guide + '#page=17', c.sourceLabel(9))}
+      <p>${c.caveat}</p>
+    </figcaption>
+  </figure>
+  <button id="another" class="primary" hidden>${icon('cut')}${c.testDesk}</button>
 </section>
 <div class="caption">
-  <p class="small">${c.study}</p>
+  <div class="small">${citation('https://github.com/PohTeyToe', c.author)}</div>
   <button id="restart" hidden>${icon('retry')}${c.again}</button>
 </div>
 <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -154,9 +164,12 @@ export const layout = `
 <details id="guide">
   <summary>${c.rule}${icon('down')}</summary>
   <footer>
-  <div><h2>${c.scope}</h2><blockquote>${c.quote}</blockquote>
-    ${citation(guide, c.sourceLabel + ' ' + c.edition(15, 9, 10))}<p>${c.caveat}</p>
+  <div><h2>${c.scope}</h2><blockquote>${c.quote}</blockquote><p>${c.context}</p>
+    ${citation(guide + '#page=17', c.sourceLabel(9))}
+    <p>${c.sourceCall}</p>
+    ${citation(guide + '#page=70', c.sourceLabel(62))}
   </div>
-  <div><h2>${c.note}</h2><p>${c.scopeText}</p><p>${c.retryNote(speed, schedule.join(', '))}</p>${citation(ms, c.client)}</div>
+  <div><h2>${c.note}</h2><p>${c.study}</p><p>${c.scopeText}</p><p>${c.retryNote(speed, schedule.join(', '))}</p>${citation(ms, c.client)}</div>
   </footer>
-</details>`
+</details>
+</main>`
