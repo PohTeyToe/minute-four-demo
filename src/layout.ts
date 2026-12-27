@@ -33,7 +33,6 @@ export const layout = `
 <a id="skip" href="#answer" class="skip">${c.skip}</a>
 <header>
   <div class="brand"><img width="38" height="38" src="assets/mark.svg" alt="">${c.brand}</div>
-  <span class="audience">${c.audience}</span>
   <div class="tools">
     <button id="text">${icon('text')}${c.textOnly}</button>
     <button id="motion">${icon('pause')}${c.pause}</button>
@@ -92,7 +91,7 @@ export const layout = `
         <img id="face" width="72" height="72" src="assets/first.svg" alt="">
         <div><span id="caption"></span><strong id="name"></strong></div>
       </div>
-      <div class="age" id="age"></div>
+      <div class="age" id="age">${icon('clock')}<span id="ageValue"></span></div>
       <p id="transcript"></p>
       <button id="answer" aria-disabled="true" aria-describedby="name badge">${icon('lock')} ${c.answer}</button>
       <div id="flash" aria-hidden="true">${icon('warn')}${c.warning}</div>
@@ -108,7 +107,7 @@ export const layout = `
   <button id="another" class="primary" hidden>${icon('cut')}${c.testDesk}</button>
 </section>
 <div class="caption">
-  <div class="small">${citation('https://github.com/PohTeyToe', c.author)}</div>
+  <div class="small"><a href="https://github.com/PohTeyToe" target="_blank" rel="noopener noreferrer" aria-label="${c.madeBy} ${c.author}"><span class="byline">${c.madeBy} </span>${c.author} ${icon('open')}</a></div>
   <button id="restart" hidden>${icon('retry')}${c.again}</button>
 </div>
 <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -164,7 +163,7 @@ export const layout = `
 <details id="guide">
   <summary>${c.rule}${icon('down')}</summary>
   <footer>
-  <div><h2>${c.scope}</h2><blockquote>${c.quote}</blockquote><p>${c.context}</p>
+  <div><h2>${c.scope}</h2><blockquote>${c.fullWarning}</blockquote><p class="recovery">${c.quote}</p><p>${c.context}</p>
     ${citation(guide + '#page=17', c.sourceLabel(9))}
     <p>${c.sourceCall}</p>
     ${citation(guide + '#page=70', c.sourceLabel(62))}

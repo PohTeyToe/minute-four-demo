@@ -116,6 +116,7 @@ test('warning, clock, offline Answer rejection, confirmed pickup and next exerci
   browserName,
 }) => {
   const answer = page.locator('#answer')
+  await expect(page.locator('header > *')).toHaveCount(2)
   await expect(page.locator('#condition')).toHaveText(c.exampleLabel)
   await expect(page.locator('#warning')).toHaveText(c.warning)
   await expect(page.locator('#warning')).toBeVisible()
@@ -133,6 +134,7 @@ test('warning, clock, offline Answer rejection, confirmed pickup and next exerci
   ).toBe(true)
   await expect(page.locator('#scenario')).toBeHidden()
   await expect(page.locator('#age')).toBeHidden()
+  await expect(page.locator('.caption a')).toHaveAccessibleName(c.madeBy + ' ' + c.author)
   await expect(page.locator('.caption a')).toHaveAttribute('href', 'https://github.com/PohTeyToe')
   expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await answer.focus()
@@ -146,6 +148,11 @@ test('warning, clock, offline Answer rejection, confirmed pickup and next exerci
   await expect(answer).toBeEnabled()
   await expect(answer).toBeFocused()
   expect(await wordCount(page)).toBeLessThanOrEqual(60)
+  await page.locator('#guide summary').click()
+  await expect(page.locator('#guide blockquote')).toBeVisible()
+  await expect(page.locator('#guide blockquote')).toHaveText(c.fullWarning)
+  await page.locator('#guide summary').click()
+  await answer.focus()
   await page.keyboard.press('Space')
   await state(page, 'retrying')
   await expect(live(page)).toContainText(c.missed)
@@ -219,6 +226,52 @@ test('pause holds the clock, status works without pickup, accessible at both wid
   await expect(live(page)).not.toContainText(c.missed)
   expect(await page.evaluate(() => window.invocations)).toEqual([])
   expect(await audit()).toEqual([])
+})
+test('retry minutes update silently until status is requested, then reset for a new run', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await state(page, 'offer')
+  const ask = page.locator('#ask')
+  await ask.press('Enter')
+  await state(page, 'retrying')
+  const history = page.locator('#history li')
+  const first = await live(page).textContent()
+  const records = await history.count()
+  expect(first).toContain(c.age(4))
+  await page.evaluate(() => {
+    window.liveMutations = 0
+    new MutationObserver(() => window.liveMutations++).observe(document.querySelector('#live'), {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+  await expect(page.locator('#age')).toHaveText(c.age(5))
+  await expect(page.locator('#report')).toContainText(c.age(5))
+  await expect(ask).toBeFocused()
+  await expect(live(page)).toHaveText(first)
+  await expect(history).toHaveCount(records)
+  expect(await page.evaluate(() => window.liveMutations)).toBe(0)
+  await page.keyboard.press('k')
+  await expect(live(page)).toContainText(c.age(5))
+  await expect(history).toHaveCount(records + 1)
+  await page.locator('#text').click()
+  await expect(page.locator('#transcript')).toContainText(c.age(6))
+  await expect(live(page)).toContainText(c.age(5))
+  await expect(history).toHaveCount(records + 1)
+  await ask.press('Enter')
+  await expect(live(page)).toContainText(c.age(6))
+  await expect(history).toHaveCount(records + 2)
+  await run(page, 2, 'same')
+  await expect(page.locator('#transcript')).toContainText(c.age(3))
+  await expect(page.locator('#warning')).toBeHidden()
+  await expect(live(page)).toContainText(c.age(2))
+  await expect(history).toHaveCount(1)
+  await page.locator('#restore').press('Enter')
+  await state(page, 'same')
+  await expect(page.locator('#age')).toHaveText(c.fresh)
+  await expect(page.locator('#transcript')).not.toContainText('Last update')
 })
 test('reduced motion starts at the decision, with a static fallback if scripting is off', async ({
   page,
@@ -383,11 +436,18 @@ test.describe('manual interruption', () => {
     await page.locator('#ask').focus()
     await page.keyboard.press('k')
     await expect(page.locator('#history li')).toHaveCount(1)
+    const initialStatus = await live(page).textContent()
+    const age = async () => Number((await page.locator('#age').textContent()).match(/\d+/)[0])
+    const beforeInvalid = await age()
     await page.locator('#minutes').fill('31')
     await page.locator('#cut').click()
     await expect(page.locator('#error')).toBeVisible()
     await expect(page.locator('#minutes')).toBeFocused()
-    await expect(page.locator('#age')).toContainText('4 minutes')
+    // An invalid submission leaves the same exercise running. Its age can still advance.
+    await state(page, 'retrying')
+    expect(await age()).toBeGreaterThanOrEqual(beforeInvalid)
+    expect(await logMatches(page)).toEqual([c.invalid(1, 30), initialStatus])
+    expect(await calls(page)).toEqual([['Current']])
     await page.locator('#minutes').fill('30')
     await page.locator('#more').click()
     await expect(page.locator('#minutes')).toHaveValue('30')
@@ -400,7 +460,8 @@ test.describe('manual interruption', () => {
     await expect(page.locator('#warning')).toBeHidden()
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
     await page.locator('#guide summary').click()
-    await expect(page.locator('#guide blockquote')).toHaveText(c.quote)
+    await expect(page.locator('#guide blockquote')).toHaveText(c.fullWarning)
+    await expect(page.locator('#guide .recovery')).toHaveText(c.quote)
     await page.locator('#guide summary').click()
     await expect(page.locator('main')).toHaveAttribute('data-phase', 'retrying')
     await page.locator('.contract summary').click()
@@ -410,7 +471,16 @@ test.describe('manual interruption', () => {
       await expect(row.locator('th')).toHaveText(c.status[p])
       await expect(row.locator('td').last()).toHaveText(c.focusRules[p])
     }
-    await expect(page.locator('tr[aria-current] td').first()).toHaveText(await live(page).textContent())
+    // Compare in one task so a silent tick cannot fall between the two reads.
+    const [active, reading] = await page.locator('#ask').evaluate((button) => {
+      button.click()
+      return [
+        document.querySelector('tr[aria-current] td').textContent,
+        document.querySelector('#live').textContent,
+      ]
+    })
+    expect(active).toContain(c.status.retrying)
+    expect(active).toBe(reading)
   })
   test('no overflow, no automated accessibility violations, control labels fit', async ({ page }) => {
     await page.evaluate(axe.source)

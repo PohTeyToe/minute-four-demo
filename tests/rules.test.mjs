@@ -29,6 +29,9 @@ test('each minute, boundary, fade, clock label and keyboard response', () => {
   assert.equal(replyDelay, 2600)
   assert.ok(layout.includes('iceBar guide, p. 9') && layout.includes('#page=17'))
   assert.ok(layout.includes('iceBar guide, p. 62') && layout.includes('#page=70'))
+  assert.ok(c.fullWarning.startsWith('“' + c.warning))
+  assert.equal(layout.split(c.fullWarning).length, 2)
+  assert.ok(layout.slice(layout.indexOf('<details id="guide">')).includes(c.fullWarning))
   assert.ok(layout.includes('Sample warning lasts 3 minutes.'))
   assert.equal(c.timeMark((3720 / 1000).toFixed(1)), '+3.7s')
   for (let n = -3; n <= 33; n++) {

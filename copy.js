@@ -6,7 +6,6 @@ export const c = {
   noScript:
     'The warning has faded, but the connection is still down. Turn on JavaScript to try this simulated call desk and check who is waiting.',
   brand: 'Minute four',
-  audience: 'For agents',
   skip: 'Skip to the desk',
   textOnly: 'Text only',
   picture: 'Show desk',
@@ -19,8 +18,8 @@ export const c = {
   exampleLabel: 'Made-up example',
   timerLabel: 'Simulated minutes since the connection dropped',
   timer: (n) => n + ' min',
-  author: 'Made by Abdallah Safi',
-  caller: 'Caller',
+  madeBy: 'Made by',
+  author: 'Abdallah Safi',
   again: 'Start over',
   retry: 'Try again',
   testDesk: 'Try another interruption',
@@ -59,6 +58,8 @@ export const c = {
   back: 'Link restored',
   live: 'Connected',
   warning: 'Server not responding!',
+  fullWarning:
+    '“Server not responding! iceManager is experiencing connectivity problems. Attempt to reconnect is in progress. Sorry for the temporary inconvenience”.',
   minutes: (n) => n + (n === 1 ? ' minute' : ' minutes'),
   age: (n) => (n === 0 ? 'Updated just now' : 'Last update ' + c.minutes(n) + ' ago'),
   fresh: 'Update received',
@@ -136,7 +137,7 @@ export const c = {
   },
   timeMark: (s) => '+' + s + 's',
   example:
-    'The messages below use the minutes you picked above. Pressing Answer while it’s locked repeats the status.',
+    'The highlighted row shows the current status. Pressing Answer while it’s locked repeats it.',
   rulesNote: 'The test uses one polite live region. The history is silent.',
   scope: 'What the guide says',
   sourceLabel: (page) => 'iceBar guide, p. ' + page,
@@ -146,7 +147,7 @@ export const c = {
     'The guide calls the delay “a few minutes”. This example speeds up the clock. Its timing, callers and desk are made up. The name on screen comes from the last update before the connection dropped.',
   quote:
     '“The message fades away after a few minutes. iceManager will keep attempting to reconnect until it is successful.”',
-  caveat: 'Other indicators aren’t specified. Live iceBar may show more.',
+  caveat: "The guide doesn't say what else stays on screen. Live iceBar may show more.",
   scopeText:
     'Microsoft’s SignalR client runs against a simulated contact centre in this tab. An offline Answer request never reaches the service. With the status visible, Answer stays locked until a fresh reply confirms who’s waiting. No real calls or ice services are involved.',
   client: 'Microsoft’s reconnect guide',

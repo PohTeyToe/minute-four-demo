@@ -149,13 +149,6 @@ header {
   gap: 10px;
   white-space: nowrap;
 }
-.audience {
-  border-left: 1px solid var(--line);
-  padding-left: 22px;
-  font-size: 15px;
-  color: var(--muted);
-  font-weight: 560;
-}
 .tools {
   margin-left: auto;
   gap: 8px;
@@ -467,6 +460,10 @@ main.replay.offline .plug {
   width: 9.2cqw;
   height: auto;
   border-radius: 50%;
+}
+.opening .byline,
+#caption:empty {
+  display: none;
 }
 #caption {
   display: block;
@@ -976,10 +973,7 @@ footer a,
   }
   header {
     height: auto;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto;
-    gap: 0 4px;
+    gap: 4px;
     padding: 16px 2px;
   }
   .brand {
@@ -991,8 +985,6 @@ footer a,
     height: 28px;
   }
   .tools {
-    grid-column: 2;
-    grid-row: 1/3;
     gap: 4px;
   }
   .tools button {
@@ -1003,12 +995,6 @@ footer a,
   }
   .tools svg {
     width: 15px;
-  }
-  .audience {
-    padding: 3px 0 0;
-    border: none;
-    font-size: 11px;
-    font-weight: 650;
   }
   .hero {
     display: flex;
@@ -1398,7 +1384,7 @@ main:not(.plain) #flash.fading {
   color: var(--ink);
   max-width: 48ch;
 }
-.opening #guide blockquote {
+.opening #guide .recovery {
   display: none;
 }
 #source a {
@@ -1562,6 +1548,12 @@ noscript p {
   }
   .display {
     gap: 0.62cqw;
+  }
+  .age {
+    letter-spacing: -0.02em;
+  }
+  .age svg {
+    display: none;
   }
   #source {
     padding-inline: 13px;

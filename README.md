@@ -8,7 +8,9 @@ Start with `npm start` or `python3 -m http.server 5314 --bind 127.0.0.1` and ope
 
 ComputerTalk’s September 2025 iceBar for Web 15.x guide describes the warning fading while iceManager keeps trying to reconnect on [printed page 9](https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=17). It leaves other indicators unspecified. Live iceBar may show more. [Printed page 62](https://cdn.prod.website-files.com/699f5a56cebd5c8067ab441a/69e0eb105abcb12c1455f617_icebar-for-web-user-manual-15-x-english.pdf#page=70) describes the caller’s name and when Answer becomes available in a headset example with a voice connection.
 
-ComputerTalk didn’t commission this exercise. The desk, callers, lingering name, availability of Answer during a disconnection, timings and proposed status are invented. No live ice service was tested. Each illustrated minute takes 1.4 seconds. The warning starts to fade at minute three. The clock stops at four or when you act. **Pause** stops the illustration and clock. Reduced motion opens directly on the question.
+ComputerTalk didn’t commission this exercise. The desk, callers, lingering name, availability of Answer during a disconnection, timings and proposed status are invented. No live ice service was tested. Each illustrated minute takes 1.4 seconds. The short banner uses the first sentence of the warning. **About** gives the full warning as printed on page 9. The banner begins to fade at minute three. The opening waits for your decision at minute four. **Pause** stops the illustration and simulated time. Reduced motion opens directly on the question.
+
+During retries the last update gets one minute older every 1.4 seconds, starting from the moment shown or the return time you chose. The age changes on the desk, in text mode and in the highlighted table row. A tick leaves the live region and history alone. Press **K** or **What do I know?** to request the current age. The desk retains the last retry age while it checks the caller. A new interruption starts its own clock.
 
 ## Why the first press fails
 

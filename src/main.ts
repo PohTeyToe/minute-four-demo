@@ -58,7 +58,9 @@ let remaining = minuteMs
 function stopClock() {
   if (tick !== undefined) {
     clearTimeout(tick)
-    remaining = Math.max(0, due - performance.now())
+    const now = performance.now()
+    advanceRetryAge(now)
+    remaining = Math.max(0, due - now)
     tick = undefined
   }
 }
@@ -68,19 +70,46 @@ function paintTime() {
     .querySelectorAll('.ticks i')
     .forEach((bar, index) => bar.classList.toggle('filled', index < run.minutes))
 }
+// Repaint the readings without touching focus, the live region or its history.
+function paintReading() {
+  el('ageValue').textContent = isOld(phase) ? c.age(run.minutes) : c.fresh
+  const text = status()
+  el('transcript').textContent = text
+  el('report').textContent = text
+  el('report').hidden = !asked || el('intro').textContent === text
+}
+function advanceRetryAge(now: number) {
+  if (phase !== 'retrying' || tick === undefined || now < due) return
+  // A background tab can miss several timeouts. Count elapsed minutes, not callbacks.
+  const minutes = 1 + Math.floor((now - due) / minuteMs)
+  due += minutes * minuteMs
+  run.minutes += minutes
+  if (!el('warning').hidden && run.minutes >= fadeAt) {
+    el('warning').hidden = true
+    el('flash').classList.add('leaving')
+  }
+  paintReading()
+  el('rules').querySelector('tr[aria-current] td')!.textContent = status()
+}
 function scheduleTick() {
-  if (paused || reduced.matches || !isOpening(phase) || run.minutes >= initial.minutes || booting)
+  if (paused || booting) return
+  if (phase !== 'retrying' && (reduced.matches || !isOpening(phase) || run.minutes >= initial.minutes))
     return
   due = performance.now() + remaining
   tick = window.setTimeout(() => {
-    tick = undefined
-    remaining = minuteMs
-    run.minutes++
-    paintTime()
-    if (openingPhase(run.minutes) !== phase) {
-      el('flash').classList.toggle('leaving', run.minutes === fadeAt)
-      update(openingPhase(run.minutes))
+    if (phase === 'retrying') {
+      advanceRetryAge(performance.now())
+      remaining = Math.max(0, due - performance.now())
+    } else {
+      remaining = minuteMs
+      run.minutes++
+      paintTime()
+      if (openingPhase(run.minutes) !== phase) {
+        el('flash').classList.toggle('leaving', run.minutes === fadeAt)
+        update(openingPhase(run.minutes))
+      }
     }
+    tick = undefined
     scheduleTick()
   }, remaining)
 }
@@ -125,7 +154,7 @@ function draw() {
     el('badge').innerHTML = icon(badge) + c.status[phase]
   }
   el('caption').textContent = opening
-    ? c.caller
+    ? ''
     : old
       ? c.last
       : phase === 'answered'
@@ -134,7 +163,6 @@ function draw() {
           ? c.now
           : ''
   el('name').textContent = name
-  el('age').innerHTML = icon('clock') + (old ? c.age(run.minutes) : c.fresh)
   el<HTMLImageElement>('face').src = 'assets/' + (latest.caller ?? 'none') + '.svg'
   el('warning').hidden = !(phase === 'warning' || (isDown(phase) && run.minutes < fadeAt))
   if (phase !== 'fading' && !isDown(phase)) el('flash').classList.remove('fading', 'leaving')
@@ -148,9 +176,7 @@ function draw() {
   locked('answer', !canAnswer)
   el('restore').innerHTML = phase === 'failed' ? icon('retry') + c.retry : icon('restore') + c.restore
   locked('restore', (!isDown(phase) && phase !== 'failed') || booting)
-  el('transcript').textContent = status()
-  el('report').textContent = status()
-  el('report').hidden = !asked || el('intro').textContent === status()
+  paintReading()
   el('rules').innerHTML = phases
     .map(
       (p) =>
@@ -159,6 +185,7 @@ function draw() {
     .join('')
 }
 function update(next: Phase, prefix = '') {
+  if (phase === 'retrying') stopClock()
   phase = next
   draw()
   announce(prefix + status())
@@ -251,6 +278,7 @@ function reveal(attempted: boolean) {
   missed = attempted
   asked = !attempted
   update('retrying', missed ? c.missed + ' ' : '')
+  scheduleTick()
 }
 async function pickUp() {
   if (booting) return
@@ -271,6 +299,7 @@ async function pickUp() {
 function ask() {
   if (booting) return
   if (isOpening(phase)) return reveal(false)
+  advanceRetryAge(performance.now())
   asked = true
   el('report').hidden = el('intro').textContent === status()
   announce(status())
@@ -297,6 +326,7 @@ el('text').onclick = () => {
 }
 function motion() {
   stopClock()
+  if (reduced.matches) paused = false
   const still = paused || reduced.matches
   app.classList.toggle('still', still)
   el('motion').innerHTML =
