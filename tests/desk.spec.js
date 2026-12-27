@@ -301,10 +301,37 @@ test('reduced motion starts at the decision, with a static fallback if scripting
     await other.goto(baseURL)
     await expect(other).toHaveTitle(c.title)
     await expect(other.locator('noscript p')).toHaveText(c.noScript)
-    await expect(other.locator('meta[property="og:description"]')).toHaveAttribute(
-      'content',
-      c.description,
-    )
+    const canonical = 'https://minute-four-demo.vercel.app/'
+    const preview = new URL('assets/preview.png', canonical)
+    await expect(other.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical)
+    const metadata = {
+      'og:type': 'website',
+      'og:site_name': c.brand,
+      'og:image:type': 'image/png',
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'twitter:card': 'summary_large_image',
+    }
+    for (const key of ['og', 'twitter']) {
+      metadata[key + ':url'] = canonical
+      metadata[key + ':title'] = c.title
+      metadata[key + ':description'] = c.description
+      metadata[key + ':image'] = preview.href
+      metadata[key + ':image:alt'] = c.previewAlt
+    }
+    for (const [key, value] of Object.entries(metadata)) {
+      const attribute = key.startsWith('og:') ? 'property' : 'name'
+      const tag = other.locator(`meta[${attribute}="${key}"]`)
+      await expect(tag).toHaveAttribute('content', value)
+    }
+    // Decode the local file without contacting the public site.
+    const size = await page.evaluate(async (path) => {
+      const image = new Image()
+      image.src = path
+      await image.decode()
+      return [image.naturalWidth, image.naturalHeight]
+    }, preview.pathname)
+    expect(size).toEqual([1200, 630])
   } finally {
     await other.close()
   }

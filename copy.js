@@ -3,6 +3,8 @@ export const c = {
   title: 'Minute four · Would you press Answer?',
   description:
     'An interactive call desk by Abdallah Safi. What should an agent see when a warning fades but the connection is still down?',
+  previewAlt:
+    'Maya Chen’s name and a green Answer button remain on the monitor while the red cable is unplugged.',
   noScript:
     'The warning has faded, but the connection is still down. Turn on JavaScript to try this simulated call desk and check who is waiting.',
   brand: 'Minute four',

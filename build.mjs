@@ -3,11 +3,13 @@ import ts from 'typescript'
 import { c } from './copy.js'
 import { deepStrictEqual } from 'node:assert'
 // Keep preview metadata and the no-script message readable without running JavaScript.
+const pageUrl = 'https://minute-four-demo.vercel.app/'
+const meta = { ...c, pageUrl, imageUrl: new URL('assets/preview.png', pageUrl).href }
 const shell = readFileSync('src/index.html', 'utf8')
 writeFileSync(
   'index.html',
   shell.replace(/{{(\w+)}}/g, (_, key) =>
-    c[key].replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
+    meta[key].replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
   ),
 )
 for (const f of readdirSync('src').filter((f) => f.endsWith('.ts'))) {
