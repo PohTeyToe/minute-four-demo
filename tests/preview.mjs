@@ -5,22 +5,21 @@ import { baseURL } from './base.mjs'
 import assert from 'node:assert/strict'
 
 const card = `
+  * { animation: none !important; transition: none !important }
   body { padding: 0 }
-  .tools, .actions, .caption, #source, #guide, #condition { display: none }
-  header { position: absolute; z-index: 1; top: 70px; left: 60px; height: auto }
-  .brand { font-size: 42px; gap: 14px }
+  .tools, .actions, .caption, #source, #guide, #timeline { display: none }
+  header { position: absolute; z-index: 1; top: 76px; left: 48px; height: auto }
+  .brand { font-size: 39px; gap: 12px }
   .brand img { width: 60px; height: 60px }
   .hero { display: block; height: 630px; border-radius: 0 }
-  .intro {
-    position: absolute; top: 176px; left: 62px; padding: 0; width: 420px;
-    display: flex; flex-direction: column-reverse; gap: 42px
-  }
-  .opening h1 { font-size: 96px; line-height: .97 }
-  .strip { margin: 0 }
-  #timeline { font-size: 38px; gap: 13px }
-  #timeline svg { width: 42px; height: 42px }
-  .ticks { gap: 8px; margin-left: 10px }
-  .ticks i { width: 40px; height: 22px; border-radius: 5px }
+  .intro { position: absolute; top: 197px; left: 50px; padding: 0; width: 415px }
+  .strip { margin-bottom: 28px }
+  .opening .eyebrow { font-size: 30px; padding: 6px 16px }
+  .opening h1 { min-height: 0 }
+  .opening:not([data-phase='offer']) h1 > * { font-size: 55px; line-height: 1.02 }
+  .opening:not([data-phase='offer']) h1 em { font-size: 72px; text-wrap: balance }
+  #warning { font-size: 32px; padding: 8px 20px; gap: 12px }
+  #warning svg { width: 34px; height: 34px }
   .scene { position: absolute; width: 798px; top: 0; left: 460px }
   .spark { opacity: 1 }
   .opening:not(.plain) .display { gap: 34px }
@@ -32,13 +31,18 @@ const card = `
 `
 const browser = await chromium.launch({ headless: true })
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' })
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+    reducedMotion: 'no-preference',
+  })
   const styles = readFileSync(new URL('../style.css', import.meta.url), 'utf8')
   await page.route('**/style.css', (route) =>
     route.fulfill({ contentType: 'text/css', body: styles + card }),
   )
   await page.goto(baseURL)
-  await page.waitForSelector('main[data-phase="offer"]')
+  await page.waitForSelector('main[data-phase="warning"] #warning')
+  // Pause the local desk before the warning fades, even on a slow render.
+  await page.locator('#motion').evaluate((button) => button.click())
   await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.all(Array.from(document.images, (image) => image.decode()))

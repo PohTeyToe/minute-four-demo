@@ -1,13 +1,13 @@
 // All display text, including live-region output. Values in braces come from the desk.
 export const c = {
-  title: 'Minute four · Would you press Answer?',
+  title: 'The warning fades before the link is back · iceBar, minute four',
   description:
-    'An interactive call desk by Abdallah Safi. What should an agent see when a warning fades but the connection is still down?',
+    'ComputerTalk’s iceBar guide says the warning fades while reconnection attempts continue. Try Abdallah Safi’s simulated call desk and check the last update.',
   previewAlt:
-    'Maya Chen’s name and a green Answer button remain on the monitor while the red cable is unplugged.',
+    'The warning fades before the link is back. The simulated desk shows a server warning, Maya Chen and a green Answer button above an unplugged cable.',
   noScript:
     'The warning has faded, but the connection is still down. Turn on JavaScript to try this simulated call desk and check who is waiting.',
-  brand: 'Minute four',
+  brand: 'iceBar, minute four',
   skip: 'Skip to the desk',
   textOnly: 'Text only',
   picture: 'Show desk',
@@ -17,7 +17,7 @@ export const c = {
   pauseName: 'Pause illustration',
   playName: 'Resume illustration',
   motionName: 'Motion off by device preference',
-  exampleLabel: 'Made-up example',
+  exampleLabel: 'Simulated',
   timerLabel: 'Simulated minutes since the connection dropped',
   timer: (n) => n + ' min',
   madeBy: 'Made by',
@@ -28,8 +28,8 @@ export const c = {
   restoreHint: (name) => name + ' may have left. Restore the link to check.',
   missed: 'Couldn’t reach the server to answer.',
   headlines: {
-    warning: ['Link', 'lost.'],
-    fading: ['Link', 'lost.'],
+    warning: ['The warning fades', 'before the link is back.'],
+    fading: ['The warning fades', 'before the link is back.'],
     offer: ['Would you', 'press Answer?'],
     retrying: ['Still', 'offline.'],
     stopped: ['Retries', 'stopped.'],
@@ -44,7 +44,7 @@ export const c = {
   },
   rule: 'About',
   study: 'This is an independent simulation. ComputerTalk didn’t commission it.',
-  query: 'What do I know?',
+  query: 'Check link and last update',
   key: 'K',
   shortcut: 'Enable the K shortcut',
   restore: 'Restore link',
@@ -99,11 +99,11 @@ export const c = {
     failed: 'Check failed',
   },
   say: {
-    warning: 'Connection lost. The screen still shows {first}.',
-    fading: 'The warning is fading.',
-    offer: 'The warning faded. The screen still shows {first}. Would you press Answer?',
-    retrying: 'Link lost. Still retrying. We can’t tell if {first} is still there.',
-    stopped: 'Link lost. Stopped retrying. We can’t tell if {first} is still there.',
+    warning: 'Showing {first}.',
+    fading: 'Warning fading. Still showing {first}.',
+    offer: 'Warning faded. Showing {first}. Would you press Answer?',
+    retrying: 'Link lost. Still retrying. We can’t tell if {first} is waiting.',
+    stopped: 'Link lost. Stopped retrying. We can’t tell if {first} is waiting.',
     restoring: 'Restoring the link. We can’t confirm the caller yet.',
     checking: 'Link restored. Checking whether the caller changed.',
     changed: 'Caller changed from {first} to {next}.',
@@ -120,7 +120,7 @@ export const c = {
   logDescription:
     'Exact text sent to the live region, timed from the start of this run. Screen reader speech hasn’t been tested.',
   testHint:
-    'Cut the link, restore it and stay put. Wait to hear who’s waiting before you tab to Answer. Press K or “What do I know?” to hear the status.',
+    'Cut the link, restore it and stay put. Wait to hear who’s waiting before you tab to Answer. Press K or “Check link and last update” to hear whether you’re connected and how old the caller’s name is.',
   contract: 'What’s announced and where focus stays',
   state: 'State',
   announcement: 'Live message',
@@ -142,14 +142,14 @@ export const c = {
     'The highlighted row shows the current status. Pressing Answer while it’s locked repeats the status.',
   rulesNote: 'The test uses one polite live region. The history is silent.',
   scope: 'What the guide says',
-  sourceLabel: (page) => 'iceBar guide, p. ' + page,
+  sourceLabel: (page) => 'ComputerTalk’s iceBar guide, p. ' + page,
   sourceCall:
     'The guide describes a caller’s name and Answer button for an agent wearing a headset with a voice connection. It says Answer becomes available when a call is presented.',
   context:
     'The guide calls the delay “a few minutes”. This example speeds up the clock. Its timing, callers and desk are made up. The name on screen comes from the last update before the connection dropped.',
   quote:
     '“The message fades away after a few minutes. iceManager will keep attempting to reconnect until it is successful.”',
-  caveat: "The guide doesn't say what else stays on screen. Live iceBar may show more.",
+  caveat: 'Live iceBar may show more.',
   scopeText:
     'Microsoft’s SignalR client runs against a simulated contact centre in this tab. An offline Answer request never reaches the service. After the opening, the desk keeps the status visible and locks Answer until a fresh reply confirms who’s waiting. No real calls or ice services are involved.',
   client: 'Microsoft’s reconnect guide',

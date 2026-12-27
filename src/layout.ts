@@ -39,6 +39,7 @@ export const layout = `
   </div>
 </header>
 <main id="desk">
+<div class="story">
 <section class="hero" aria-label="${c.deskDemo}">
   <div class="intro">
     <div class="strip">
@@ -107,8 +108,9 @@ export const layout = `
   <button id="another" class="primary" hidden>${icon('cut')}${c.testDesk}</button>
 </section>
 <div class="caption">
-  <div class="small"><a href="https://github.com/PohTeyToe" target="_blank" rel="noopener noreferrer" aria-label="${c.madeBy} ${c.author}"><span class="byline">${c.madeBy} </span>${c.author} ${icon('open')}</a></div>
+  <div class="small"><a href="https://github.com/PohTeyToe" target="_blank" rel="noopener noreferrer" aria-label="${c.madeBy} ${c.author}">${c.author} ${icon('open')}</a></div>
   <button id="restart" hidden>${icon('retry')}${c.again}</button>
+</div>
 </div>
 <div id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 <form id="scenario" hidden novalidate aria-labelledby="scenario-title">

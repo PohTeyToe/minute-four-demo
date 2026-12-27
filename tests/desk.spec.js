@@ -93,16 +93,16 @@ const calls = (page) =>
   )
 
 const wordCount = (page) =>
-  page.evaluate(
-    () =>
-      ['header', '.hero', '.caption', '#guide summary']
-        .map((selector) => document.querySelector(selector).innerText)
-        .join(' ')
-        .trim()
-        .split(/\s+/).length,
-  )
+  page.evaluate(() => {
+    const last = document.querySelector('#scenario').hidden ? '#guide summary' : '#scenario-title'
+    return ['header', '.hero', '.caption', last]
+      .map((selector) => document.querySelector(selector).innerText)
+      .join(' ')
+      .trim()
+      .split(/\s+/).length
+  })
 const widths = [
-  320, 360, 370, 371, 390, 500, 740, 741, 768, 920, 921, 1024, 1140, 1141, 1280, 1440, 1920,
+  320, 360, 370, 371, 390, 440, 441, 500, 740, 741, 768, 920, 921, 1024, 1140, 1141, 1280, 1440, 1920,
 ]
 async function checkFit(page) {
   const overflow = await page.evaluate(() => {
@@ -119,6 +119,48 @@ async function checkFit(page) {
   })
   expect(overflow).toEqual({ overflow: false, small: false, outside: false })
 }
+test('opening lines stay in place through the warning, fade and decision', async ({ page }) => {
+  await page.clock.install()
+  await page.reload()
+  await state(page, 'warning')
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 250))
+  await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator('.brand')).toHaveText('iceBar, minute four')
+  await expect(page.locator('#condition')).toHaveText('Simulated')
+  await expect(page.locator('#source a')).toHaveText('ComputerTalk’s iceBar guide, p. 9')
+  await expect(page.locator('#source p')).toHaveText('Live iceBar may show more.')
+  await expect(page.locator('#ask')).toHaveAccessibleName('Check link and last update')
+  const top = new Map()
+  const sizes = page.viewportSize().width > 740 ? [1440, 1024] : [390, 320]
+  for (let minute = 0; minute <= initial.minutes; minute++) {
+    if (minute) await page.clock.fastForward(minuteMs)
+    await expect(page.locator('#elapsed')).toHaveText(c.timer(minute))
+    const decision = minute === initial.minutes
+    const headline = decision ? 'Would you press Answer?' : 'The warning fades before the link is back.'
+    await expect(page.locator('h1')).toHaveAccessibleName(headline)
+    const announcement = await live(page).textContent()
+    expect(announcement).toContain(c.first)
+    if (decision) expect(announcement).toContain(headline)
+    for (const width of sizes) {
+      await page.setViewportSize({ width, height: 844 })
+      const { y } = await page.locator('.scene').boundingBox()
+      if (!minute) top.set(width, y)
+      expect(Math.abs(y - top.get(width))).toBeLessThan(1)
+      const lines = await page.locator('h1 > *').evaluateAll((parts) =>
+        parts.map((el) => {
+          const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
+          return Math.round(el.getBoundingClientRect().height / lineHeight)
+        }),
+      )
+      expect(lines, String(width)).toEqual([1, 1])
+      expect(await wordCount(page)).toBeLessThanOrEqual(60)
+    }
+    await page.locator('#text').click()
+    await expect(page.locator('#transcript')).toHaveText(announcement)
+    expect(await wordCount(page)).toBeLessThanOrEqual(60)
+    await page.locator('#text').click()
+  }
+})
 test('warning, clock, offline Answer rejection, confirmed pickup and next exercise', async ({
   page,
   browserName,
@@ -164,6 +206,9 @@ test('warning, clock, offline Answer rejection, confirmed pickup and next exerci
   await page.keyboard.press('Space')
   await state(page, 'retrying')
   await expect(live(page)).toContainText(c.missed)
+  await expect(page.locator('.instructions p')).toHaveText(c.testHint)
+  expect(c.testHint).toContain('Press K or “' + c.query + '”')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await expect(page.locator('#intro')).toContainText(c.missed)
   await expect(answer).toBeDisabled()
   await expect(answer).toBeFocused()
@@ -179,14 +224,17 @@ test('warning, clock, offline Answer rejection, confirmed pickup and next exerci
   ])
   await page.locator('#restore').press('Enter')
   await state(page, 'checking')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await expect(answer).toBeDisabled()
   await state(page, 'changed')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await expect(page.locator('#restore')).toBeFocused()
   await expect(answer).toBeEnabled()
   await page.keyboard.press(tab(browserName))
   await expect(answer).toBeFocused()
   await page.keyboard.press('Space')
   await state(page, 'answered')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   expect(await calls(page)).toEqual([['Current'], ['Current'], ['Answer', 'next', 2]])
   await page.keyboard.press(tab(browserName))
   await expect(page.locator('#another')).toBeFocused()
@@ -225,6 +273,8 @@ test('pause holds the clock, status works without pickup, accessible at both wid
   await page.locator('#text').click()
   await expect(page.locator('#transcript')).toHaveText(await live(page).textContent())
   await expect(page.locator('#transcript')).not.toContainText(c.next)
+  await expect(page.locator('#ask')).toHaveAccessibleName(c.query)
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await page.locator('#ask').press('Enter')
   await state(page, 'retrying')
   await expect(page.locator('#ask')).toBeFocused()
@@ -292,14 +342,28 @@ test('reduced motion starts at the decision, with a static fallback if scripting
   await expect(page.locator('#elapsed')).toHaveText('4 min')
   await expect(page.locator('#motion')).toBeDisabled()
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  await page.locator('#text').click()
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
+  await page.locator('#text').click()
   await page.keyboard.press('k')
   await state(page, 'retrying')
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   await expect(page.locator('#answer')).toBeDisabled()
   await expect(page.locator('#report')).toContainText(c.first)
+  await expect(page.locator('#scenario .inputs')).not.toBeInViewport()
+  await run(page, 1, 'changed')
+  await page.keyboard.press('k')
+  await expect(page.locator('#warning')).toBeVisible()
+  await expect(page.locator('#report')).toContainText(c.age(1))
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
+  await page.locator('#text').click()
+  await expect(page.locator('#transcript')).toHaveText(await live(page).textContent())
+  expect(await wordCount(page)).toBeLessThanOrEqual(60)
   const other = await browser.newPage({ javaScriptEnabled: false })
   try {
     await other.goto(baseURL)
-    await expect(other).toHaveTitle(c.title)
+    await expect(other).toHaveTitle('The warning fades before the link is back · iceBar, minute four')
+    await expect(other.locator('noscript h1')).toHaveText(c.brand)
     await expect(other.locator('noscript p')).toHaveText(c.noScript)
     const canonical = 'https://minute-four-demo.vercel.app/'
     const preview = new URL('assets/preview.png', canonical)
@@ -527,6 +591,8 @@ test.describe('manual interruption', () => {
       )
     expect(await audit()).toEqual([])
     await page.locator('#mode').selectOption('limit')
+    await expect(page.locator('#ask')).toHaveAccessibleName(c.query)
+    await expect(page.locator('.instructions p')).toContainText(c.query)
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 })
       await checkFit(page)

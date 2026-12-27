@@ -130,7 +130,9 @@ function draw() {
   el('another').hidden = phase !== 'answered'
   el('timeline').hidden = !opening
   el('source').hidden = !opening
-  el('intro').hidden = opening
+  const plain = app.classList.contains('plain')
+  // The transcript already contains the full status. Keep any failed pickup visible.
+  el('intro').hidden = opening || (plain && !(missed && isDown(phase)))
   el('condition').innerHTML = opening
     ? c.exampleLabel
     : icon(lost ? 'cut' : 'restore') + (lost ? c.lost : phase === 'checking' ? c.back : c.live)
@@ -138,7 +140,7 @@ function draw() {
   el('headline').textContent = headline[0]
   el('emphasis').textContent = headline[1].replace('{name}', name)
   el('intro').textContent = isDown(phase)
-    ? [missed ? c.missed : '', c.restoreHint(c.first)].filter(Boolean).join(' ')
+    ? [missed ? c.missed : '', plain ? '' : c.restoreHint(c.first)].filter(Boolean).join(' ')
     : status()
   el('skip').setAttribute('href', opening ? '#answer' : '#ask')
   paintTime()
@@ -168,7 +170,7 @@ function draw() {
   if (phase !== 'fading' && !isDown(phase)) el('flash').classList.remove('fading', 'leaving')
   el('answer').setAttribute(
     'aria-describedby',
-    app.classList.contains('plain') ? 'transcript' : opening ? 'name' : 'name badge',
+    plain ? 'transcript' : opening ? 'name' : 'name badge',
   )
   el('answer').innerHTML =
     icon(canAnswer || phase === 'answered' ? 'phone' : 'lock') +
