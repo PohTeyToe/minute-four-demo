@@ -255,6 +255,9 @@ h1 em {
   letter-spacing: -0.012em;
   line-height: 1.47;
 }
+.offline .lead {
+  max-width: 32ch;
+}
 .caption {
   display: flex;
   align-items: center;
@@ -734,6 +737,14 @@ h3 {
 }
 h3 svg {
   color: var(--blue);
+}
+.instructions p,
+.log > p,
+.contract p {
+  text-wrap: balance;
+}
+footer p {
+  text-wrap: pretty;
 }
 .instructions p,
 footer p,

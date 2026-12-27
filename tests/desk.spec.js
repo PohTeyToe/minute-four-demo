@@ -9,6 +9,14 @@ async function state(page, phase) {
   await expect(page.locator('h1')).toHaveText(head)
   const rect = await page.locator('#answer').boundingBox()
   expect(rect.height).toBeGreaterThanOrEqual(44)
+  if (phases.includes(phase)) {
+    // The illustrated desk shows a badge and text mode shows the full status.
+    await expect(page.locator('#badge:visible, #transcript:visible')).toHaveCount(1)
+    await expect(page.locator('#answer')).toHaveAttribute(
+      'aria-disabled',
+      String(phase !== 'same' && phase !== 'changed'),
+    )
+  }
 }
 const live = (page) => page.getByRole('status')
 const errors = new WeakMap()

@@ -24,7 +24,7 @@ export const c = {
   retry: 'Try again',
   testDesk: 'Try another interruption',
   restoreHint: (name) => name + ' may have left. Restore the link to check.',
-  missed: 'Answer couldn’t reach the server.',
+  missed: 'Couldn’t reach the server to answer.',
   headlines: {
     warning: ['Link', 'lost.'],
     fading: ['Link', 'lost.'],
@@ -81,7 +81,7 @@ export const c = {
   retryNote: (n, delays) =>
     'Limited retries run at ' +
     n +
-    '× speed here. If you turn on SignalR retries, the defaults wait ' +
+    '× speed here. SignalR’s built-in reconnect is off unless you turn it on, and then waits ' +
     delays +
     ' seconds. The guide says iceManager keeps trying.',
   status: {
@@ -116,9 +116,9 @@ export const c = {
   logged: 'Announcement history',
   aid: 'Screen reader test',
   logDescription:
-    'Exact text sent to the live region, timed from the start of this run. Speech hasn’t been tested.',
+    'Exact text sent to the live region, timed from the start of this run. Screen reader speech hasn’t been tested.',
   testHint:
-    'Cut the link, restore it and stay put. Wait to hear the caller before you tab to Answer. Press K or “What do I know?” to hear the status.',
+    'Cut the link, restore it and stay put. Wait to hear who’s waiting before you tab to Answer. Press K or “What do I know?” to hear the status.',
   contract: 'What’s announced and where focus stays',
   state: 'State',
   announcement: 'Live message',
@@ -137,7 +137,7 @@ export const c = {
   },
   timeMark: (s) => '+' + s + 's',
   example:
-    'The highlighted row shows the current status. Pressing Answer while it’s locked repeats it.',
+    'The highlighted row shows the current status. Pressing Answer while it’s locked repeats the status.',
   rulesNote: 'The test uses one polite live region. The history is silent.',
   scope: 'What the guide says',
   sourceLabel: (page) => 'iceBar guide, p. ' + page,
@@ -149,7 +149,7 @@ export const c = {
     '“The message fades away after a few minutes. iceManager will keep attempting to reconnect until it is successful.”',
   caveat: "The guide doesn't say what else stays on screen. Live iceBar may show more.",
   scopeText:
-    'Microsoft’s SignalR client runs against a simulated contact centre in this tab. An offline Answer request never reaches the service. With the status visible, Answer stays locked until a fresh reply confirms who’s waiting. No real calls or ice services are involved.',
+    'Microsoft’s SignalR client runs against a simulated contact centre in this tab. An offline Answer request never reaches the service. After the opening, the desk keeps the status visible and locks Answer until a fresh reply confirms who’s waiting. No real calls or ice services are involved.',
   client: 'Microsoft’s reconnect guide',
   code: 'Desk rules in TypeScript',
   codeTitle: 'Download desk rules as TypeScript',
